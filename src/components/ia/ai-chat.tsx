@@ -181,7 +181,9 @@ function AssistantBubble({ m }: { m: AiMessageView }) {
   return (
     <Card as="li" className="flex max-w-[360px] flex-col gap-2.5 rounded-[20px_20px_20px_6px]! p-3.5">
       <span className="sr-only">Rota IA: </span>
-      <p className="text-sm leading-5 whitespace-pre-wrap">{m.content}</p>
+      <p className="text-sm leading-5 whitespace-pre-wrap">
+        <RichText text={m.content} />
+      </p>
       {p && (
         <>
           {p.preview.length > 0 && (
@@ -224,5 +226,19 @@ function AssistantBubble({ m }: { m: AiMessageView }) {
         </>
       )}
     </Card>
+  );
+}
+
+/** Mostra **negrito** das respostas da IA; o resto vai como texto puro (sem HTML vindo do modelo). */
+function RichText({ text }: { text: string }) {
+  const parts = text.replace(/^#{1,6}\s+/gm, "").split(/(\*\*[^*\n]+\*\*)/g);
+  return parts.map((part, i) =>
+    part.startsWith("**") && part.endsWith("**") && part.length > 4 ? (
+      <strong key={i} className="font-semibold">
+        {part.slice(2, -2)}
+      </strong>
+    ) : (
+      part
+    ),
   );
 }
