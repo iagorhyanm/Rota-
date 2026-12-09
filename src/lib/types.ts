@@ -150,6 +150,11 @@ export type AiAction =
       day_number: number;
       changes: { origin?: string; destination?: string; plan?: string; drive_limit_hours?: number };
     }
+  | {
+      kind: "plan_days";
+      trip_id: string;
+      days: { day_number: number; origin?: string; destination?: string; plan?: string }[];
+    }
   | { kind: "add_booking"; trip_id: string; booking: { title: string; type: BookingType; day_number?: number; note?: string } }
   | { kind: "add_checklist"; trip_id: string; items: string[] };
 

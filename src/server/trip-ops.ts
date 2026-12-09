@@ -81,6 +81,25 @@ export async function applyAction(action: import("@/lib/types").AiAction) {
       if (moved) await computeDayRoute(action.trip_id, action.day_number);
       return;
     }
+    case "plan_days": {
+      // Vários dias de uma vez. As rotas novas são calculadas depois, pela tela do roteiro (RouteComputer).
+      await transaction(async (conn) => {
+        for (const d of action.days) {
+          const prev = await queryOne<{ origin: string; destination: string }>(
+            `SELECT origin, destination FROM days WHERE trip_id=? AND number=?`, [action.trip_id, d.day_number], conn);
+          if (!prev) continue;
+          const moved = (d.origin && d.origin !== prev.origin) || (d.destination && d.destination !== prev.destination);
+          await execute(
+            `UPDATE days SET origin = COALESCE(?, origin), destination = COALESCE(?, destination), plan = COALESCE(?, plan)
+               ${moved ? ", origin_lat=NULL, origin_lng=NULL, dest_lat=NULL, dest_lng=NULL, drive_minutes=NULL, drive_km=NULL, route_geojson=NULL" : ""}
+             WHERE trip_id = ? AND number = ?`,
+            [d.origin ?? null, d.destination ?? null, d.plan ?? null, action.trip_id, d.day_number],
+            conn,
+          );
+        }
+      });
+      return;
+    }
     case "add_booking":
       await execute(`INSERT INTO bookings (id, trip_id, day_number, type, title, note, status) VALUES (?,?,?,?,?,?, 'to_book')`,
         [newId(), action.trip_id, action.booking.day_number ?? null, action.booking.type, action.booking.title, action.booking.note ?? null]);

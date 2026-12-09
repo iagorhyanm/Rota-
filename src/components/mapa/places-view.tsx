@@ -25,7 +25,6 @@ const NEXT: Record<PlaceStatus, PlaceStatus> = { dream: "planned", planned: "bee
 export function PlacesView({ places }: { places: Place[] }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [adding, setAdding] = useState(false);
-  const [, start] = useTransition();
   const [state, action, pending] = useActionState(addPlace, undefined);
   const shown = places.filter((p) => filter === "all" || p.status === filter);
   const points = shown
@@ -59,22 +58,7 @@ export function PlacesView({ places }: { places: Place[] }) {
 
       <Card as="ul" className="px-3.5 py-1" aria-live="polite">
         {shown.map((p, i) => (
-          <li key={p.id} className={cn("flex items-center justify-between gap-2 py-[11px]", i < shown.length - 1 && "border-b border-line")}>
-            <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="text-sm font-semibold">{p.name}</span>
-              {p.note && <span className="text-xs text-muted">{p.note}</span>}
-            </span>
-            <span className="flex items-center gap-1">
-              <button type="button" onClick={() => start(() => setPlaceStatus(p.id, NEXT[p.status]))} aria-label={`${KINDS[p.status].label}. Tocar muda para ${KINDS[NEXT[p.status]].label}`}>
-                <Chip tone={KINDS[p.status].chip}>{KINDS[p.status].label}</Chip>
-              </button>
-              {!p.trip_id && (
-                <button type="button" aria-label={`Remover ${p.name}`} onClick={() => confirm(`Remover ${p.name}?`) && start(() => deletePlace(p.id))} className="flex size-9 items-center justify-center text-faint">
-                  <Trash2 size={14} strokeWidth={1.8} aria-hidden />
-                </button>
-              )}
-            </span>
-          </li>
+          <PlaceRow key={p.id} place={p} last={i === shown.length - 1} />
         ))}
         {shown.length === 0 && <li className="py-3 text-sm text-muted">Nenhum lugar aqui ainda.</li>}
       </Card>
@@ -108,5 +92,43 @@ export function PlacesView({ places }: { places: Place[] }) {
         </button>
       )}
     </>
+  );
+}
+
+/** Uma linha da lista: tocar no chip muda o status; a lixeira pede confirmação na própria linha. */
+function PlaceRow({ place: p, last }: { place: Place; last: boolean }) {
+  const [confirming, setConfirming] = useState(false);
+  const [pending, start] = useTransition();
+  return (
+    <li className={cn("flex items-center justify-between gap-2 py-[11px]", !last && "border-b border-line", pending && "opacity-50")}>
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span className="text-sm font-semibold">{p.name}</span>
+        {p.note && <span className="text-xs text-muted">{p.note}</span>}
+      </span>
+      {confirming ? (
+        <span className="flex shrink-0 items-center gap-1.5">
+          <button type="button" onClick={() => setConfirming(false)} className="h-9 rounded-full border border-line px-3 text-xs font-semibold text-ink">
+            Cancelar
+          </button>
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => start(() => deletePlace(p.id))}
+            className="h-9 rounded-full bg-warn-text px-3 text-xs font-semibold text-white"
+          >
+            {pending ? "Apagando…" : "Apagar"}
+          </button>
+        </span>
+      ) : (
+        <span className="flex shrink-0 items-center gap-1">
+          <button type="button" onClick={() => start(() => setPlaceStatus(p.id, NEXT[p.status]))} aria-label={`${KINDS[p.status].label}. Tocar muda para ${KINDS[NEXT[p.status]].label}`}>
+            <Chip tone={KINDS[p.status].chip}>{KINDS[p.status].label}</Chip>
+          </button>
+          <button type="button" aria-label={`Apagar ${p.name}`} onClick={() => setConfirming(true)} className="flex size-11 items-center justify-center text-muted">
+            <Trash2 size={18} strokeWidth={1.8} aria-hidden />
+          </button>
+        </span>
+      )}
+    </li>
   );
 }

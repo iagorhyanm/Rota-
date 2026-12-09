@@ -23,6 +23,9 @@ export const viewport: Viewport = {
   themeColor: "#DDF3E8",
   width: "device-width",
   initialScale: 1,
+  // Sem zoom automático ao tocar num campo (iPhone) e sem a tela "andar" para os lados.
+  maximumScale: 1,
+  userScalable: false,
   viewportFit: "cover",
 };
 

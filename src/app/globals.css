@@ -67,9 +67,24 @@
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
   }
+  /* A tela só rola para cima e para baixo: nada vaza para os lados. */
+  html,
+  body {
+    overflow-x: clip;
+    overscroll-behavior-x: none;
+  }
   body {
     color: var(--ink);
     -webkit-font-smoothing: antialiased;
+    width: 100%;
+  }
+  /* iPhone dá zoom em campo com letra menor que 16px: no toque, os campos ficam com 16px. */
+  @media (pointer: coarse) {
+    input,
+    textarea,
+    select {
+      font-size: 16px !important;
+    }
   }
   /* Toque: encolhe para .97 em 120 ms, resposta imediata ao apertar. */
   button,
