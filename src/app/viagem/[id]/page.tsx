@@ -3,6 +3,7 @@ import { Settings } from "lucide-react";
 import Link from "next/link";
 import { BookingRow } from "@/components/trip/booking-row";
 import { InboxCard } from "@/components/trip/inbox-card";
+import { ShareCard } from "@/components/trip/share-card";
 import { AddBookingForm, Checklist } from "@/components/trip/trip-forms";
 import { TripTabs } from "@/components/trip/trip-tabs";
 import { ListCard } from "@/components/ui/list-row";
@@ -59,6 +60,7 @@ export default async function TripBookingsPage({ params }: PageProps<"/viagem/[i
 
       <SectionHeader title="Checklist" aside={checklist.length ? `${checklist.filter((c) => !c.done).length} a fazer` : undefined} />
       <Checklist tripId={trip.id} items={checklist} />
+      <ShareCard tripId={trip.id} title={trip.title} token={trip.share_token} />
     </Screen>
   );
 }

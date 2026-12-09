@@ -7,7 +7,8 @@ import { execute, queryOne, transaction } from "../db";
 import { geocode } from "../geo";
 import { computeDayRoute } from "../trip-ops";
 import { importEmail } from "../inbox";
-import { aiErrorMessage } from "../claude";
+import { aiErrorMessage, hasAi } from "../claude";
+import { planTrip } from "../ai-trip";
 import { newId, token } from "../ids";
 import { assertTripAccess } from "../repo";
 import type { BookingStatus, BookingType, Currency, TripKind } from "@/lib/types";
@@ -246,4 +247,94 @@ export async function computeMissingRoutes(tripId: string) {
   for (const r of rows) await computeDayRoute(tripId, r.number);
   refresh();
   return Math.max(0, Number(missing?.n ?? 0) - rows.length);
+}
+
+// ---------- link público do roteiro ----------
+
+export async function enableShare(tripId: string): Promise<string> {
+  await assertTripAccess(tripId);
+  const cur = await queryOne<{ share_token: string | null }>(`SELECT share_token FROM trips WHERE id = ?`, [tripId]);
+  if (cur?.share_token) return cur.share_token;
+  const t = token(16);
+  await execute(`UPDATE trips SET share_token = ? WHERE id = ?`, [t, tripId]);
+  refresh();
+  return t;
+}
+
+export async function disableShare(tripId: string) {
+  await assertTripAccess(tripId);
+  await execute(`UPDATE trips SET share_token = NULL WHERE id = ?`, [tripId]);
+  refresh();
+}
+
+// ---------- criar viagem com a IA ----------
+
+export async function createTripWithAi(_: FormState, f: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const text = str(f, "text", 3000);
+  if (text.length < 8) return { error: "Conte para onde, quando e com quem." };
+  if (!hasAi()) return { error: "A Rota IA ainda não foi ligada: falta a chave ANTHROPIC_API_KEY no servidor." };
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  let plan: Awaited<ReturnType<typeof planTrip>>;
+  try {
+    plan = await planTrip(text, today);
+  } catch (e) {
+    return { error: aiErrorMessage(e) };
+  }
+  if (plan.missing.trim()) return { error: plan.missing.trim() };
+  const start = plan.start_date, end = plan.end_date;
+  if (!isDate(start) || !isDate(end) || end < start) return { error: "Não entendi as datas. Diga o dia de ida e de volta." };
+  const nDays = Math.round((Date.parse(end) - Date.parse(start)) / 86400000) + 1;
+  if (nDays > 30) return { error: "Pela IA, viagens de até 30 dias. Para mais, crie pelo formulário." };
+
+  const title = plan.title.trim().slice(0, 120) || plan.destination.slice(0, 120);
+  const destination = plan.destination.trim().slice(0, 120);
+  const origin = plan.origin.trim().slice(0, 120) || "Casa";
+  if (!destination) return { error: "Para onde é a viagem?" };
+
+  // Um dia por data; o que a IA mandou entra no número certo.
+  const byNumber = new Map(plan.days.map((d) => [d.number, d]));
+  const days = Array.from({ length: nDays }, (_, i) => {
+    const d = byNumber.get(i + 1);
+    const o = (d?.origin.trim() || (i === 0 ? origin : destination)).slice(0, 120);
+    const dest = (d?.destination.trim() || destination).slice(0, 120);
+    return { number: i + 1, date: addDays(start, i), origin: o, destination: dest, plan: d?.plan.trim().slice(0, 2000) || null };
+  });
+
+  // Coordenadas das cidades (a fila do Nominatim espaça os pedidos); o resto é calculado depois.
+  const names = [...new Set([origin, destination, ...days.flatMap((d) => [d.origin, d.destination])])].slice(0, 10);
+  const geo = new Map<string, Awaited<ReturnType<typeof geocode>>>();
+  for (const n of names) geo.set(n, await geocode(n));
+  const at = (n: string) => geo.get(n) ?? null;
+
+  const id = newId();
+  await transaction(async (conn) => {
+    await execute(
+      `INSERT INTO trips (id, owner_id, title, destination, summary, kind, start_date, end_date, estimated_cost, currency, saved, monthly_saving, inbox_token)
+       VALUES (?,?,?,?,?,?,?,?,?,?,0,0,?)`,
+      [id, user.id, title, destination, plan.summary.trim().slice(0, 160) || null, plan.kind, start, end,
+       Math.max(0, Math.round(plan.estimated_cost * 100)), plan.currency, token(9)],
+      conn,
+    );
+    await execute(`INSERT INTO trip_members (id, trip_id, user_id, nickname, role) VALUES (?,?,?,?, 'organizer')`,
+      [newId(), id, user.id, user.name.split(" ")[0]], conn);
+    for (const d of days) {
+      const oc = at(d.origin), dc = at(d.destination);
+      const road = plan.kind === "road_trip" && d.number !== 1 && d.number !== nDays;
+      await execute(
+        `INSERT INTO days (id, trip_id, number, date, origin, origin_lat, origin_lng, destination, dest_lat, dest_lng, plan, drive_limit_minutes)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+        [newId(), id, d.number, d.date, d.origin, oc?.lat ?? null, oc?.lng ?? null, d.destination, dc?.lat ?? null, dc?.lng ?? null, d.plan, road ? 300 : null],
+        conn,
+      );
+    }
+    for (const item of plan.checklist.map((c) => c.trim().slice(0, 200)).filter(Boolean).slice(0, 10))
+      await execute(`INSERT INTO checklist_items (id, trip_id, text) VALUES (?,?,?)`, [newId(), id, item], conn);
+    const to = at(destination);
+    if (to) {
+      await execute(`INSERT INTO places (id, user_id, name, note, status, lat, lng, trip_id, country, country_code) VALUES (?,?,?,?, 'planned', ?,?,?,?,?)`,
+        [newId(), user.id, destination, title, to.lat, to.lng, id, to.country, to.country_code], conn);
+    }
+  });
+  redirect(`/viagem/${id}/roteiro`);
 }

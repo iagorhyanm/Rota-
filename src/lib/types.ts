@@ -26,6 +26,7 @@ export type Trip = {
   fx_alert_pct: number;
   inbox_token: string;
   album_url: string | null;
+  share_token: string | null;
 };
 
 export type Day = {

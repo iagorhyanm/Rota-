@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Droplet, Fuel, MapPin, Pencil, Tent, type LucideIcon } from "lucide-react";
 import { MapView, type MapLine, type MapPoint } from "@/components/map/map-view";
+import { NavButtons } from "@/components/trip/nav-buttons";
 import { RouteComputer } from "@/components/trip/route-computer";
 import { TripTabs } from "@/components/trip/trip-tabs";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
@@ -70,7 +71,7 @@ async function MotorhomeView({ trip, days, selected }: { trip: TripWithCounts; d
   if (day.dest_lat != null) points.push({ lat: day.dest_lat, lng: day.dest_lng!, color: "#0E2E28", label: `${day.destination}${isToday ? " · hoje" : ""}`, size: 18 });
   if (day.origin_lat != null && day.origin !== day.destination) points.push({ lat: day.origin_lat, lng: day.origin_lng!, color: "#6E827C", size: 14 });
   for (const p of pois) if (p.lat != null) points.push({ lat: p.lat, lng: p.lng!, color: poiUi[p.type].color, size: 14, title: p.name });
-  const missing = days.filter((d) => !d.route_geojson && d.origin !== d.destination && d.origin_lat != null).length;
+  const missing = days.filter((d) => !d.route_geojson && d.origin !== d.destination).length;
   const prev = days.filter((d) => d.number < day.number).at(-1);
   const next = days.find((d) => d.number > day.number);
   const href = (n: number) => `/viagem/${trip.id}/roteiro?dia=${n}`;
@@ -122,6 +123,8 @@ async function MotorhomeView({ trip, days, selected }: { trip: TripWithCounts; d
             </Link>
           ) : <span className="size-11" />}
         </nav>
+
+        {day.destination && <NavButtons day={day} />}
 
         {limit > 0 && driven > 0 && (
           <GlassCard className="flex flex-col gap-2.5 p-4">

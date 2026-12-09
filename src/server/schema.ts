@@ -263,6 +263,11 @@ const MIGRATIONS: { id: string; sql: string[] }[] = [
       `ALTER TABLE places ADD COLUMN country VARCHAR(80) NULL, ADD COLUMN country_code CHAR(2) NULL`,
     ],
   },
+  {
+    // Link público (só leitura) do roteiro, para mandar no WhatsApp.
+    id: "003_trip_share",
+    sql: [`ALTER TABLE trips ADD COLUMN share_token VARCHAR(32) NULL, ADD UNIQUE KEY uq_trips_share (share_token)`],
+  },
 ];
 
 let ran: Promise<void> | null = null;

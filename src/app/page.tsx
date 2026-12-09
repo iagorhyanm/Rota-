@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Bell, PiggyBank, Plus, Sparkles, Ticket, Users } from "lucide-react";
 import { Countdown, InsightCard, TripCarousel } from "@/components/home/home-parts";
+import { TodayCard } from "@/components/home/today-card";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dot } from "@/components/ui/chip";
@@ -11,7 +12,7 @@ import { initials, tripCardTitle, tripHref, tripMonth } from "@/lib/trip-display
 import { useExamples } from "@/server/actions/auth";
 import { requireUser } from "@/server/auth";
 import { homeInsights } from "@/server/insights";
-import { listTrips } from "@/server/repo";
+import { getDays, listTrips } from "@/server/repo";
 import { savingsFor } from "@/server/savings";
 
 export default async function HomePage() {
@@ -35,6 +36,11 @@ export default async function HomePage() {
     ? await Promise.all([homeInsights(user.id, all), savingsFor(next)])
     : [[], null];
   const insight = insights[0];
+  // Viagem acontecendo agora (data de Brasília): o dia de hoje vai para o topo.
+  const localToday = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  const live = all.find((t) => t.start_date <= localToday && t.end_date >= localToday);
+  const liveDays = live ? await getDays(live.id) : [];
+  const liveDay = liveDays.find((d) => d.date === localToday);
   const unread = insights.length;
 
   return (
@@ -70,17 +76,19 @@ export default async function HomePage() {
         </div>
       </header>
 
+      {live && liveDay && <TodayCard trip={live} day={liveDay} total={liveDays.length} />}
+
       {next ? (
         <>
           <Link href={`/viagem/${next.id}`} className="flex flex-col gap-1.5 text-ink">
-            <p className="text-[13px] text-muted">Próxima viagem</p>
+            <p className="text-[13px] text-muted">{live?.id === next.id ? "Em viagem" : "Próxima viagem"}</p>
             <p className="text-[46px] leading-[52px] font-semibold tracking-[-0.035em]">
               {next.destination}
               {next.destination_region && <span className="text-faint"> · {next.destination_region}</span>}
             </p>
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[13px] font-medium">
-                {next.event ?? next.summary} · {formatDate(next.start_date)}
+                {[next.event ?? next.summary, formatDate(next.start_date)].filter(Boolean).join(" · ")}
               </span>
               <Countdown date={next.start_date} />
             </div>

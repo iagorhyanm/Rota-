@@ -23,7 +23,7 @@ const DESTS: Dest[] = [
  */
 export function FloatingNav() {
   const pathname = usePathname();
-  if (pathname.startsWith("/entrar") || pathname.startsWith("/convite")) return null;
+  if (pathname.startsWith("/entrar") || pathname.startsWith("/convite") || pathname.startsWith("/r/")) return null;
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-[calc(22px+env(safe-area-inset-bottom))] z-40 mx-auto w-full max-w-[430px] px-9">
       <nav

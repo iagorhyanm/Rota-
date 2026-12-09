@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DayForm, PoiEditor } from "@/components/trip/day-forms";
+import { NavButtons } from "@/components/trip/nav-buttons";
 import { BackLink, PageHeader, Screen, SectionHeader } from "@/components/ui/page";
 import { formatDate, weekdayShort } from "@/lib/format";
 import { getDay, getPois, requireTrip } from "@/server/repo";
@@ -18,6 +19,7 @@ export default async function DayPage({ params }: PageProps<"/viagem/[id]/dia/[n
     <Screen>
       <BackLink href={back} />
       <PageHeader title={`Dia ${day.number}`} subtitle={`${weekdayShort(day.date)}, ${formatDate(day.date)} · ${trip.title}`} />
+      {day.destination && <NavButtons day={day} />}
       <DayForm day={day} road={trip.kind === "road_trip"} />
       <SectionHeader title="Pontos do dia" aside="campings, água, atrações" />
       <PoiEditor tripId={trip.id} dayNumber={day.number} pois={pois} />
