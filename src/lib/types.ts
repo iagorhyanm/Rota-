@@ -117,6 +117,8 @@ export type Place = {
   lng: number | null;
   status: PlaceStatus;
   trip_id: string | null;
+  country: string | null;
+  country_code: string | null;
 };
 
 export type Media = {

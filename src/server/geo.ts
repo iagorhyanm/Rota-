@@ -4,15 +4,37 @@ import { cached, fetchJson } from "./cache";
 export type LatLng = { lat: number; lng: number };
 
 /** Nome do lugar → coordenadas (Nominatim/OpenStreetMap, cacheado por 30 dias). */
-export async function geocode(q: string): Promise<(LatLng & { label: string }) | null> {
+export type Geo = LatLng & { label: string; country: string | null; country_code: string | null };
+
+type NominatimRow = { lat: string; lon: string; display_name: string; address?: { country?: string; country_code?: string } };
+const country = (r: NominatimRow) => ({
+  country: r.address?.country ?? null,
+  country_code: r.address?.country_code ? r.address.country_code.toUpperCase().slice(0, 2) : null,
+});
+
+export async function geocode(q: string): Promise<Geo | null> {
   const query = q.trim();
   if (!query) return null;
   try {
-    return await cached(`geo:${query.toLowerCase()}`, 30 * 86400, async () => {
-      const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=pt-BR&q=${encodeURIComponent(query)}`;
-      const rows = await fetchJson<{ lat: string; lon: string; display_name: string }[]>(url);
+    return await cached(`geo2:${query.toLowerCase()}`, 30 * 86400, async () => {
+      const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&accept-language=pt-BR&q=${encodeURIComponent(query)}`;
+      const rows = await fetchJson<NominatimRow[]>(url);
       if (!rows[0]) return null;
-      return { lat: Number(rows[0].lat), lng: Number(rows[0].lon), label: rows[0].display_name };
+      return { lat: Number(rows[0].lat), lng: Number(rows[0].lon), label: rows[0].display_name, ...country(rows[0]) };
+    });
+  } catch {
+    return null;
+  }
+}
+
+/** País de um ponto (para lugares antigos que ainda não têm país). */
+export async function countryAt(p: LatLng): Promise<{ country: string | null; country_code: string | null } | null> {
+  const key = `${p.lat.toFixed(2)},${p.lng.toFixed(2)}`;
+  try {
+    return await cached(`ctry:${key}`, 180 * 86400, async () => {
+      const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=3&addressdetails=1&accept-language=pt-BR&lat=${p.lat}&lon=${p.lng}`;
+      const row = await fetchJson<NominatimRow>(url);
+      return country(row);
     });
   } catch {
     return null;

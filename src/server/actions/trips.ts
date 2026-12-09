@@ -73,8 +73,8 @@ export async function createTrip(_: FormState, f: FormData): Promise<FormState> 
       );
     }
     if (from || to) {
-      await execute(`INSERT INTO places (id, user_id, name, note, status, lat, lng, trip_id) VALUES (?,?,?,?, 'planned', ?,?,?)`,
-        [newId(), user.id, destination, title, to?.lat ?? null, to?.lng ?? null, id], conn);
+      await execute(`INSERT INTO places (id, user_id, name, note, status, lat, lng, trip_id, country, country_code) VALUES (?,?,?,?, 'planned', ?,?,?,?,?)`,
+        [newId(), user.id, destination, title, to?.lat ?? null, to?.lng ?? null, id, to?.country ?? null, to?.country_code ?? null], conn);
     }
   });
   redirect(kind === "road_trip" ? `/viagem/${id}/roteiro` : `/viagem/${id}`);

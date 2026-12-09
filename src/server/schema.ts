@@ -256,6 +256,13 @@ const MIGRATIONS: { id: string; sql: string[] }[] = [
       )`,
     ],
   },
+  {
+    // País de cada lugar, para agrupar a tela "Seus lugares".
+    id: "002_places_country",
+    sql: [
+      `ALTER TABLE places ADD COLUMN country VARCHAR(80) NULL, ADD COLUMN country_code CHAR(2) NULL`,
+    ],
+  },
 ];
 
 let ran: Promise<void> | null = null;
