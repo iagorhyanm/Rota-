@@ -4,8 +4,13 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type * as z from "zod/v4";
 
 export const MODEL = process.env.ANTHROPIC_MODEL || "claude-opus-5-5";
-/** Se o modelo recusar, a API refaz o pedido no modelo de reserva recomendado, na mesma chamada. */
-export const FALLBACK = { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const };
+/**
+ * Se o modelo recusar, a API refaz o pedido no modelo de reserva recomendado, na mesma chamada.
+ * O Haiku não tem reserva no servidor: nele o parâmetro não vai.
+ */
+export const FALLBACK: { betas?: ["server-side-fallback-2026-07-01"]; fallbacks?: "default" } = MODEL.includes("haiku")
+  ? {}
+  : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" };
 
 export const hasAi = () => !!process.env.ANTHROPIC_API_KEY;
 
