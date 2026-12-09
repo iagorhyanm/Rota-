@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rota — Diário que vira vídeo</title>
+<style>html,body{margin:0;background:#E9EEEC}#root{width:390px;margin:0 auto}</style>
+<script src="./preview-runtime.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<template id="tpl">
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter Tight',Inter,system-ui,sans-serif;color:#0C1F1B;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}
+a{color:#0E2E28}a:hover{color:#157A53}
+button,a{transition:transform 120ms ease-out,background-color 160ms ease-out}
+button:active,a:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){button,a{transition:none}button:active,a:active{transform:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: radial-gradient(120% 38% at 50% 0%, #DDF3E8 0%, #F5F8F6 62%); box-sizing: border-box">
+<div style="padding: 52px 20px 100px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h1 style="font-size: 28px; line-height: 32px; font-weight: 600; letter-spacing: -0.02em">Diário</h1>
+<p style="font-size: 13px; color: #5E6B67">Motorhome pelo Oeste · organizado por dia e lugar</p>
+</div>
+
+<div style="background: linear-gradient(155deg, #D6F1E4 0%, #EFFAF4 100%); border: 1px solid #FFFFFF; border-radius: 22px; box-shadow: 0 8px 24px rgba(14,46,40,0.07); padding: 12px 14px; display: flex; gap: 12px; align-items: center">
+<span style="width: 40px; height: 40px; border-radius: 20px; background: #FFFFFF; color: #1D4ED8; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 9.1 4.5 4.5 0 0 0 7 18z"/></svg></span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">Álbum do iCloud</span><span style="font-size: 12px; color: #5E6B67">“Oeste 2027” · 6 pessoas</span></span>
+<span style="display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; color: #157A53"><span style="width: 8px; height: 8px; border-radius: 4px; background: #1F9D6B"></span>Ao vivo</span>
+</div>
+<div style="display: flex; gap: 6px"><span style="flex: 1; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 17px; font-size: 12px; font-weight: 600; background: #FFFFFF; color: #5E6B67; border: 1px solid #E4EBE8">Dia 1</span><span style="flex: 1; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 17px; font-size: 12px; font-weight: 600; background: #FFFFFF; color: #5E6B67; border: 1px solid #E4EBE8">Dia 2</span><span style="flex: 1; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 17px; font-size: 12px; font-weight: 600; background: #FFFFFF; color: #5E6B67; border: 1px solid #E4EBE8">Dia 3</span><span style="flex: 1; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 17px; font-size: 12px; font-weight: 600; background: #0E2E28; color: #FFFFFF">Dia 4</span><span style="flex: 1; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 17px; font-size: 12px; font-weight: 600; background: #FFFFFF; color: #5E6B67; border: 1px solid #E4EBE8">Dia 5</span></div>
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h3 style="font-size: 17px; font-weight: 600; letter-spacing: -0.01em">Zion</h3><span style="font-size: 12px; color: #5E6B67">48 fotos · 12 vídeos · de 4 pessoas</span></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+<div style="height: 100px; border-radius: 16px; background: #C99A6E; position: relative"></div><div style="height: 100px; border-radius: 16px; background: #9DB39A; position: relative"><span style="position: absolute; left: 8px; bottom: 8px; width: 26px; height: 26px; border-radius: 13px; background: rgba(255,255,255,0.85); color: #0E2E28; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#0E2E28" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg></span></div><div style="height: 100px; border-radius: 16px; background: #D9BE93; position: relative"></div><div style="height: 100px; border-radius: 16px; background: #8FA7B8; position: relative"></div><div style="height: 100px; border-radius: 16px; background: #B98463; position: relative"><span style="position: absolute; left: 8px; bottom: 8px; width: 26px; height: 26px; border-radius: 13px; background: rgba(255,255,255,0.85); color: #0E2E28; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#0E2E28" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg></span></div>
+<div style="height: 100px; border-radius: 16px; background: #0E2E28; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600">+54</div>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #E4EBE8; border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: center"><p style="font-size: 14px; font-weight: 600">Vídeo da viagem</p><span style="font-size: 12px; font-weight: 600; color: #157A53">{{ status }}</span></div>
+<div style="display: flex; gap: 3px"><span style="flex: 1; height: 30px; border-radius: 6px; background: #C99A6E"></span><span style="flex: 1; height: 30px; border-radius: 6px; background: #9DB39A"></span><span style="flex: 1; height: 30px; border-radius: 6px; background: #D9BE93"></span><span style="flex: 1; height: 30px; border-radius: 6px; background: #8FA7B8"></span><span style="flex: 1; height: 30px; border-radius: 6px; background: #B98463"></span><span style="flex: 1; height: 30px; border-radius: 6px; background: #C8D6CF"></span><span style="flex: 1; height: 30px; border-radius: 6px; background: #E4EBE8"></span><span style="flex: 1; height: 30px; border-radius: 6px; background: #E4EBE8"></span><span style="flex: 1; height: 30px; border-radius: 6px; background: #E4EBE8"></span><span style="flex: 1; height: 30px; border-radius: 6px; background: #E4EBE8"></span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><span style="font-size: 11px; font-weight: 600; color: #157A53; background: #E6F6EE; padding: 4px 9px; border-radius: 999px; white-space: nowrap">Um corte por dia</span><span style="font-size: 11px; font-weight: 600; color: #157A53; background: #E6F6EE; padding: 4px 9px; border-radius: 999px; white-space: nowrap">Legendas no seu estilo</span><span style="font-size: 11px; font-weight: 600; color: #157A53; background: #E6F6EE; padding: 4px 9px; border-radius: 999px; white-space: nowrap">Mapa animado da rota</span></div>
+<div style="display: flex; gap: 8px">
+<button onClick="{{ generate }}" style="flex: 1; height: 44px; border: none; border-radius: 22px; background: #0E2E28; color: #FFFFFF; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer">{{ cta }}</button>
+<button style="flex: 1; height: 44px; border: none; border-radius: 22px; background: #F1F5F3; color: #0C1F1B; font-family: inherit; font-size: 13px; font-weight: 600">Abrir no DaVinci</button>
+</div>
+</div>
+</div>
+<nav aria-label="Navegação" style="position: absolute; left: 36px; right: 36px; bottom: 22px; height: 64px; box-sizing: border-box; border-radius: 32px; background: rgba(255,255,255,0.8); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); border: 1px solid #FFFFFF; box-shadow: 0 12px 32px rgba(12,31,27,0.12); display: flex; justify-content: space-around; align-items: center; padding: 0 8px">
+<a href="Main.dc.html" aria-label="Viagens" style="width: 48px; height: 48px; border-radius: 24px; display: flex; align-items: center; justify-content: center; background: transparent; color: #5E6B67"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></a>
+<a href="Mapa.dc.html" aria-label="Mapa" style="width: 48px; height: 48px; border-radius: 24px; display: flex; align-items: center; justify-content: center; background: transparent; color: #5E6B67"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></a>
+<a href="IA.dc.html" aria-label="Rota IA" style="width: 48px; height: 48px; border-radius: 24px; display: flex; align-items: center; justify-content: center; background: #CDEFE0; color: #0E2E28"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3l1.8 5.2L18 10l-5.2 1.8L11 17l-1.8-5.2L4 10l5.2-1.8z"/><path d="M18.5 14l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg></a>
+<a href="Diario.dc.html" aria-label="Diário" style="width: 48px; height: 48px; border-radius: 24px; display: flex; align-items: center; justify-content: center; background: #0E2E28; color: #FFFFFF"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8 7l2-3h4l2 3"/></svg></a>
+<a href="Ingles.dc.html" aria-label="Inglês" style="width: 48px; height: 48px; border-radius: 24px; display: flex; align-items: center; justify-content: center; background: transparent; color: #5E6B67"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9l-5 4z"/></svg></a>
+</nav>
+</div>
+</template>
+<script type="text/x-dc">
+class Component extends DCLogic {
+renderVals() {
+const done = !!(this.state && this.state.done);
+return { status: done ? 'Rascunho pronto · 1:02' : '6 de 10 dias', cta: done ? 'Ver rascunho' : 'Gerar rascunho', generate: () => this.setState({ done: true }) };
+}
+}
+</script>
+</body>
+</html>
