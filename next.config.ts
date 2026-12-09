@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Fotos e vídeos sobem por route handler (streaming); server actions recebem só fotos pequenas (Rota IA).
+  experimental: { serverActions: { bodySizeLimit: "4mb" } },
+  serverExternalPackages: ["mysql2"],
   turbopack: {
     rules: {
       "*.css": {

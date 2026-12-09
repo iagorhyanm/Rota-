@@ -7,13 +7,19 @@ A especificação completa está em [`rota-handoff/`](rota-handoff/README.md):
 - [`docs/DESIGN_SYSTEM.md`](rota-handoff/docs/DESIGN_SYSTEM.md): cores, tipografia, componentes, movimento e acessibilidade.
 - `design/screens/*.html`: as 8 telas de referência (a fonte da verdade visual).
 
+Publicado em **https://rota.bylab21.com** (Hostinger: Node.js + MySQL).
+
 ## Rodar
+
+Precisa de um MySQL/MariaDB local (o esquema é criado sozinho na primeira execução, `src/server/schema.ts`).
 
 ```bash
 npm install
-cp .env.example .env.local   # só é preciso a partir da Fase 2
+cp .env.example .env.local   # preencha DB_* (e, se quiser, ANTHROPIC_API_KEY)
 npm run dev                  # http://localhost:3000
 ```
+
+Crie uma conta em `/entrar` e toque em **Usar exemplos** para carregar Belém, o motorhome pelo Oeste e NY · Orlando · Miami.
 
 Produção local (o service worker só é registrado em produção):
 
@@ -33,47 +39,64 @@ Precisa do Playwright com o Chromium (`npm i -D playwright && npx playwright ins
 
 ## Stack
 
-- Next.js 16 (App Router, Cache Components) + TypeScript + Tailwind CSS 4.
-  No Tailwind 4 não existe mais `tailwind.config`: os tokens de `src/styles/tokens.css` (cópia de `rota-handoff/design/tokens.css`) viram utilitários no bloco `@theme` de `src/app/globals.css` (`bg-primary`, `text-muted`, `rounded-card`, `shadow-glass`...).
-- Inter Tight via `next/font`, ícones lucide-react (o ícone da Rota IA é o desenho próprio da referência, `SparkIcon`).
-- PWA: `src/app/manifest.ts`, ícones em `public/icons/` e `public/sw.js`.
-- Próximas fases: Supabase (auth, Postgres, storage), Claude API só no servidor, MapLibre GL + MapTiler.
+- Next.js 16 (App Router) + TypeScript + Tailwind CSS 4 (tokens de `src/styles/tokens.css` viram utilitários no `@theme` de `src/app/globals.css`).
+- Tudo na Hostinger: app Node.js, **MySQL** (`mysql2`, SQL puro, migrações em `src/server/schema.ts`), arquivos do Diário em `UPLOAD_DIR` (fora da pasta do app).
+- Login próprio: senha com scrypt, sessão em cookie httpOnly (hash do token no banco, 60 dias). Sem e-mail de recuperação de senha.
+- Claude API só no servidor (`@anthropic-ai/sdk`, modelo `claude-opus-5-5`, *fallbacks* do lado do servidor ligados). Sem a chave, o app funciona e só as partes de IA avisam que estão desligadas.
+- Mapas: MapLibre GL com OpenFreeMap (sem chave) ou MapTiler (`NEXT_PUBLIC_MAPTILER_KEY`). O worker do MapLibre é copiado para `public/vendor` no `prebuild`.
+- Serviços públicos, sem chave, com cache no MySQL: OSRM (rota e tempo de estrada), Overpass/OpenStreetMap (postos no caminho), Nominatim (geocodificação), Open-Meteo (clima), AwesomeAPI com reserva em open.er-api.com (câmbio).
 
 ## Estrutura
 
 ```
 src/
-  app/                      rotas (uma pasta por tela)
-    page.tsx                1 · Início
-    viagem/[id]/page.tsx    2 · Viagem: reservas
-    viagem/[id]/grupo/      3 · Grupo / modo família
-    viagem/[id]/roteiro/    4 · Modo motorhome (road trip) ou lista de dias
-    ingles/                 5 · Inglês na hora
-    diario/                 6 · Diário
-    mapa/                   7 · Seus lugares
-    ia/                     8 · Rota IA
-  components/
-    ui/                     design system (Card, GlassCard, DarkCard, Button, Chip, Tile,
-                            ListRow, SegmentedControl, Toggle, BottomSheet...)
-    nav/floating-nav.tsx    navegação flutuante
-    <tela>/                 partes interativas de cada tela
-  lib/
-    seed.ts                 dados de exemplo (viram o seed do banco na Fase 2)
-    types.ts, format.ts     tipos do domínio, datas "6 jul 2027" e moeda "R$ 1.500,00"
+  app/                        rotas
+    page.tsx                  Início (vazio → "Usar exemplos")
+    entrar/, conta/, avisos/  login/cadastro, conta, avisos
+    viagem/nova/              criar viagem (gera um dia por data)
+    viagem/[id]/              reservas, caixa de e-mail, checklist
+      roteiro/                modo motorhome (mapa, dia a dia) ou lista de dias
+      dia/[n]/                editar dia e pontos
+      grupo/                  convite, votação ao vivo, gastos e acertos, visão simples
+      guardar/                meta em reais, câmbio, projeção
+      editar/                 dados da viagem
+    convite/[token]/          aceitar convite
+    ingles/ diario/ mapa/ ia/ demais telas
+    api/media/                upload e entrega das fotos (só para quem é do grupo)
+    api/diario/[id]/export/   zip para o DaVinci (mídias + timeline.edl + timeline.json)
+    api/inbox/[token]/        webhook da caixa de reservas por e-mail
+  server/                     só servidor: db, schema, auth, repo (checa acesso), actions/,
+                              claude.ts, rota-ai.ts (laço de ferramentas), inbox.ts, geo.ts, fx.ts, icloud.ts
+  components/                 ui/ (design system), map/, trip/, diario/, ia/, ...
+  lib/                        tipos, formatos, saldos do grupo, rascunho de vídeo
 ```
+
+## Rota IA
+
+- Laço manual de *tool use*: a IA consulta roteiro, reservas, economia, grupo, lugares e clima.
+- Mudanças só por `propose_change`: a proposta fica salva e **nada muda até tocar em "Aplicar"** (trocar dias, mudar um dia, adicionar reserva ou checklist).
+- Também lê e-mails de confirmação (colar ou webhook) e corrige frases do Inglês, com saída estruturada.
+
+## Caixa de reservas por e-mail
+
+Cada viagem tem um token. Qualquer serviço de e-mail de entrada (Cloudflare Email Routing, ImprovMX, Mailgun…) pode fazer `POST /api/inbox/<token>` com JSON `{subject, text}` ou texto puro. Com `INBOX_EMAIL_DOMAIN` definido, a tela mostra o endereço `viagens+<token>@<domínio>` para encaminhar. Sem isso, use **Colar e-mail**.
+
+## Experimental
+
+- Álbum do iCloud (`NEXT_PUBLIC_FEATURE_ICLOUD_ALBUM=true`): lê um álbum compartilhado **público** pelo endpoint não oficial da Apple e copia as fotos para o Diário. Pode parar de funcionar se a Apple mudar.
 
 ## Fases
 
 | # | Fase | Status |
 |---|------|--------|
 | 0 | Base do projeto, tokens, PWA, script de comparação | pronta |
-| 1 | Design system + as 8 telas com dados de exemplo | pronta |
-| 2 | Autenticação + CRUD de viagens + Início real (Supabase) | a fazer |
-| 3 | Reservas manuais + status + pendências | a fazer |
-| 4 | Rota IA com contexto da viagem e a ação "editar o roteiro" | a fazer |
-| 5 | Grupo: convite, votação e divisão de gastos | a fazer |
-| 6 | Modo motorhome com mapa real (MapLibre + MapTiler) | a fazer |
-| 7 | Diário com upload de fotos | a fazer |
-| 8 | Inglês na hora (IA + voz) | a fazer |
-| 9 | Caixa de reservas por e-mail | a fazer |
-| 10 | Álbum público do iCloud (experimental) + rascunho de vídeo | a fazer |
+| 1 | Design system + as 8 telas | pronta |
+| 2 | Autenticação + CRUD de viagens + Início real (MySQL) | pronta |
+| 3 | Reservas manuais + status + pendências + checklist + economia | pronta |
+| 4 | Rota IA com contexto e "Aplicar no roteiro" | pronta (precisa da chave) |
+| 5 | Grupo: convite, votação e divisão de gastos | pronta |
+| 6 | Modo motorhome com mapa real, rota e postos | pronta |
+| 7 | Diário com upload de fotos e vídeos | pronta |
+| 8 | Inglês na hora (voz + IA) | pronta (correção precisa da chave) |
+| 9 | Caixa de reservas por e-mail | pronta (colar + webhook) |
+| 10 | Álbum público do iCloud + rascunho de vídeo (DaVinci) | experimental |

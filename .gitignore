@@ -43,3 +43,7 @@ next-env.d.ts
 
 # comparação de telas (npm run compare)
 /compare/
+
+# fotos e vídeos locais
+/.uploads
+!.env.example

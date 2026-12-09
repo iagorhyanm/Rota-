@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import { GroupBody } from "@/components/trip/group-parts";
-import { Button } from "@/components/ui/button";
+import { GroupBody, InvitePanel, LiveRefresh, type GroupMember, type TransferLine } from "@/components/trip/group-parts";
+import { TripTabs } from "@/components/trip/trip-tabs";
 import { BackLink, PageHeader, Screen } from "@/components/ui/page";
+import { balances, transfers } from "@/lib/balances";
 import { cn } from "@/lib/cn";
-import { formatBRL } from "@/lib/format";
-import { demoBalances, getDays, getExpenses, getMember, getMembers, getPoll, getTrip, simplePlans } from "@/lib/seed";
+import { formatBRL, formatDate } from "@/lib/format";
+import { initials } from "@/lib/trip-display";
+import { getDays, getExpenses, getMembers, getPolls, getSettlements, requireTrip } from "@/server/repo";
 
 export async function generateMetadata({ params }: PageProps<"/viagem/[id]/grupo">): Promise<Metadata> {
   const { id } = await params;
-  const trip = getTrip(id);
-  return { title: trip ? `Grupo · ${trip.title}` : "Grupo" };
+  const { trip } = await requireTrip(id);
+  return { title: `Grupo · ${trip.title}` };
 }
 
 const AVATAR_TONES = ["bg-primary text-white", "bg-mint text-primary", "bg-track text-primary"];
@@ -18,41 +19,61 @@ const MAX_AVATARS = 5;
 
 export default async function TripGroupPage({ params }: PageProps<"/viagem/[id]/grupo">) {
   const { id } = await params;
-  const trip = getTrip(id);
-  if (!trip) notFound();
+  const { trip } = await requireTrip(id);
+  const [rawMembers, polls, rawExpenses, settlements, days] = await Promise.all([
+    getMembers(trip.id),
+    getPolls(trip.id, trip.my_member_id),
+    getExpenses(trip.id),
+    getSettlements(trip.id),
+    getDays(trip.id),
+  ]);
 
-  const members = getMembers(trip.id);
-  const shown = members.slice(0, MAX_AVATARS);
-  const extra = members.length - shown.length;
+  const members: GroupMember[] = rawMembers.map((m) => ({
+    id: m.id,
+    nickname: m.id === trip.my_member_id ? "Você" : m.nickname,
+    hasAccount: !!m.user_id,
+    isMe: m.id === trip.my_member_id,
+    role: m.role,
+  }));
+  const name = (mid: string) => (mid === trip.my_member_id ? "você" : rawMembers.find((m) => m.id === mid)?.nickname ?? "Alguém");
+  const shown = rawMembers.slice(0, MAX_AVATARS);
+  const extra = rawMembers.length - shown.length;
 
-  const expenses = getExpenses(trip.id).map((e) => {
-    const payer = getMember(e.payerId);
-    const who = payer?.isMe ? "você pagou" : `${payer?.nickname ?? "Alguém"} pagou`;
-    return { id: e.id, label: `${e.description} · ${who}`, amount: formatBRL(e.amount) };
-  });
-  const balance = demoBalances[trip.id];
-  const balanceLabel =
-    balance === undefined ? undefined : balance >= 0 ? `Você recebe ${formatBRL(balance)}` : `Você deve ${formatBRL(-balance)}`;
+  const expenses = rawExpenses.map((e) => ({
+    id: e.id,
+    label: `${e.description} · ${e.payer_member_id === trip.my_member_id ? "você pagou" : `${name(e.payer_member_id)} pagou`}`,
+    amount: e.currency === "BRL" ? formatBRL(e.amount_brl) : `${formatBRL(e.amount_brl)}`,
+    mine: e.payer_member_id === trip.my_member_id || trip.my_role === "organizer",
+  }));
+  const bal = balances(rawMembers.map((m) => m.id), rawExpenses, settlements);
+  const all = transfers(bal);
+  const mine = all.filter((t) => t.from === trip.my_member_id || t.to === trip.my_member_id);
+  const shownTransfers: TransferLine[] = (mine.length ? mine : all).map((t) => ({
+    ...t,
+    fromName: t.from === trip.my_member_id ? "Você" : name(t.from),
+    toName: t.to === trip.my_member_id ? "você" : name(t.to),
+  }));
 
-  const plan = simplePlans[trip.id];
-  const planDay = plan && getDays(trip.id).find((d) => d.number === plan.dayNumber);
-  const simplePlan =
-    plan && planDay
-      ? {
-          title: planDay.origin === planDay.destination ? planDay.destination : `${planDay.origin} → ${planDay.destination}`,
-          dayLabel: `Hoje · dia ${plan.dayNumber}`,
-          lines: plan.lines,
-          reminder: plan.reminder,
-        }
-      : undefined;
+  // Visão simples: o dia de hoje durante a viagem; antes, o primeiro dia com plano.
+  const today = new Date().toISOString().slice(0, 10);
+  const planDay = days.find((d) => d.date === today) ?? days.find((d) => d.plan) ?? days[0];
+  const simplePlan = planDay
+    ? {
+        title: planDay.origin === planDay.destination ? planDay.destination : `${planDay.origin} → ${planDay.destination}`,
+        dayLabel: planDay.date === today ? `Hoje · dia ${planDay.number}` : `Dia ${planDay.number} · ${formatDate(planDay.date)}`,
+        lines: (planDay.plan ?? "").split("\n").map((l) => l.trim()).filter(Boolean),
+        reminder: planDay.reminder,
+      }
+    : undefined;
 
   return (
     <Screen>
+      <LiveRefresh />
       <BackLink href={`/viagem/${trip.id}`} />
-      <PageHeader title="Grupo da viagem" subtitle={`${trip.title} · ${trip.groupSubtitle}`} />
+      <PageHeader title="Grupo da viagem" subtitle={[trip.title, trip.group_label].filter(Boolean).join(" · ")} />
 
-      <div className="flex items-center justify-between">
-        <ul className="flex" aria-label={`${members.length} pessoas no grupo`}>
+      <div className="flex flex-wrap items-center justify-between gap-y-2">
+        <ul className="flex" aria-label={`${rawMembers.length} pessoas no grupo`}>
           {shown.map((m, i) => (
             <li
               key={m.id}
@@ -60,11 +81,11 @@ export default async function TripGroupPage({ params }: PageProps<"/viagem/[id]/
               className={cn(
                 "flex size-11 items-center justify-center rounded-full border-2 border-white text-[11px] font-bold",
                 i > 0 && "-ml-2.5",
-                m.isMe ? AVATAR_TONES[0] : AVATAR_TONES[i % AVATAR_TONES.length],
+                m.id === trip.my_member_id ? AVATAR_TONES[0] : AVATAR_TONES[(i % (AVATAR_TONES.length - 1)) + 1],
               )}
             >
-              <span aria-hidden>{m.initials}</span>
-              <span className="sr-only">{m.nickname}</span>
+              <span aria-hidden>{m.id === trip.my_member_id ? "Eu" : initials(m.nickname)}</span>
+              <span className="sr-only">{m.id === trip.my_member_id ? "Você" : m.nickname}</span>
             </li>
           ))}
           {extra > 0 && (
@@ -74,10 +95,20 @@ export default async function TripGroupPage({ params }: PageProps<"/viagem/[id]/
             </li>
           )}
         </ul>
-        <Button variant="outline">Convidar</Button>
+        <InvitePanel tripId={trip.id} members={members} isOrganizer={trip.my_role === "organizer"} />
       </div>
 
-      <GroupBody poll={getPoll(trip.id)} expenses={expenses} balanceLabel={balanceLabel} simplePlan={simplePlan} />
+      <GroupBody
+        tripId={trip.id}
+        isOrganizer={trip.my_role === "organizer"}
+        members={members}
+        polls={polls}
+        expenses={expenses}
+        myBalance={bal[trip.my_member_id] ?? 0}
+        myTransfers={shownTransfers}
+        simplePlan={simplePlan}
+      />
+      <TripTabs tripId={trip.id} active="grupo" />
     </Screen>
   );
 }

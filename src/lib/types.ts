@@ -1,38 +1,49 @@
-// Tipos do domínio. Seguem o "Modelo de dados" de rota-handoff/docs/PRODUTO.md.
-// Na Fase 2 eles passam a espelhar as tabelas do Supabase.
+// Tipos do domínio, iguais às tabelas do MySQL (src/server/schema.ts). Valores em centavos.
 
 export type TripKind = "flight" | "road_trip" | "day_trip";
 export type Currency = "BRL" | "USD" | "EUR";
 
 export type Trip = {
   id: string;
-  title: string; // "Motorhome pelo Oeste"
-  destination: string; // "Belém"
-  destinationRegion?: string; // "PA" (parte apagada do título grande)
-  cardTitle: string; // "Oeste EUA"
-  cardSubtitle: string; // "Motorhome em família"
-  event?: string; // "Show do Vocal Livre"
-  summary: string; // "Bate-volta com os pais"
-  headerSubtitle: string; // "set 2027 · 10 dias · saída de Los Angeles"
-  groupSubtitle: string; // "a família toda"
-  startDate: string; // ISO yyyy-mm-dd
-  endDate: string;
-  /** Exibição da data no cartão quando o dia exato ainda não importa ("set 2027"). */
-  dateLabel?: string;
+  owner_id: string;
+  title: string;
+  card_title: string | null;
+  destination: string;
+  destination_region: string | null;
+  subtitle: string | null;
+  event: string | null;
+  summary: string | null;
+  header_note: string | null;
+  group_label: string | null;
   kind: TripKind;
-  estimatedCost: number; // centavos, na moeda da viagem
+  start_date: string;
+  end_date: string;
+  date_label: string | null;
+  estimated_cost: number;
   currency: Currency;
-  saved: number; // centavos, em BRL
+  saved: number;
+  monthly_saving: number;
+  fx_alert_pct: number;
+  inbox_token: string;
+  album_url: string | null;
 };
 
 export type Day = {
-  tripId: string;
+  id: string;
+  trip_id: string;
   number: number;
   date: string;
   origin: string;
+  origin_lat: number | null;
+  origin_lng: number | null;
   destination: string;
-  driveLimitHours?: number;
-  driveMinutes?: number;
+  dest_lat: number | null;
+  dest_lng: number | null;
+  drive_limit_minutes: number | null;
+  drive_minutes: number | null;
+  drive_km: number | null;
+  plan: string | null;
+  reminder: string | null;
 };
 
 export type BookingType = "flight" | "vehicle" | "lodging" | "camping" | "ticket" | "other";
@@ -40,98 +51,119 @@ export type BookingStatus = "confirmed" | "new" | "to_book";
 
 export type Booking = {
   id: string;
-  tripId: string;
-  dayNumber?: number;
+  trip_id: string;
+  day_number: number | null;
   type: BookingType;
   title: string;
-  note: string;
-  code?: string;
+  note: string | null;
+  code: string | null;
+  starts_at: string | null;
+  place: string | null;
   status: BookingStatus;
   source: "email" | "manual";
 };
 
-export type PoiType = "fuel" | "camping" | "water" | "attraction";
+export type ChecklistItem = { id: string; trip_id: string; text: string; done: 0 | 1 };
 
+export type PoiType = "fuel" | "camping" | "water" | "attraction";
 export type Poi = {
   id: string;
-  tripId: string;
-  dayNumber: number;
+  trip_id: string;
+  day_number: number;
   type: PoiType;
   name: string;
-  note: string;
+  note: string | null;
+  lat: number | null;
+  lng: number | null;
+  source: "manual" | "osm";
 };
 
 export type Member = {
   id: string;
-  tripId: string;
-  nickname: string; // "Pai"
-  initials: string; // "Pai", "Irm"
+  trip_id: string;
+  user_id: string | null;
+  nickname: string;
   role: "organizer" | "participant";
-  isMe?: boolean;
+  position: number;
 };
 
-export type Poll = {
+export type PollView = {
   id: string;
-  tripId: string;
   question: string;
-  eligibleVoters: number;
+  closed: boolean;
+  voters: number;
+  myVote: string | null;
   options: { id: string; label: string; votes: number }[];
 };
 
 export type Expense = {
   id: string;
-  tripId: string;
-  description: string;
-  payerId: string;
-  amount: number; // centavos
+  trip_id: string;
+  payer_member_id: string;
+  amount: number;
   currency: Currency;
+  amount_brl: number;
+  description: string;
+  split_member_ids: string | null;
+  created_at: string;
 };
 
 export type PlaceStatus = "been" | "planned" | "dream";
-
 export type Place = {
   id: string;
   name: string;
-  note: string;
+  note: string | null;
+  lat: number | null;
+  lng: number | null;
   status: PlaceStatus;
-  tripId?: string;
-  /** Posição no mapa ilustrado da Fase 1 (px dentro de 350 × 230). */
-  pin?: { x: number; y: number };
+  trip_id: string | null;
 };
 
-export type DiaryDay = {
-  tripId: string;
-  dayNumber: number;
-  place: string;
-  photos: number;
-  videos: number;
-  people: number;
-  /** Cores de amostra no lugar das fotos até a Fase 7. */
-  swatches: { color: string; video?: boolean }[];
-};
-
-export type EnglishScene = {
+export type Media = {
   id: string;
-  label: string;
-  prompt: string;
-  said: string;
-  better: string;
-  tip: string;
+  trip_id: string;
+  day_number: number | null;
+  kind: "photo" | "video";
+  file_name: string | null;
+  thumb_name: string | null;
+  remote_url: string | null;
+  remote_thumb_url: string | null;
+  width: number | null;
+  height: number | null;
+  duration_s: number | null;
+  taken_at: string | null;
+  lat: number | null;
+  lng: number | null;
+  origin: "upload" | "icloud";
+  author_user_id: string | null;
+  caption: string | null;
 };
 
-export type AiAction = {
-  kind: "swap_days";
-  tripId: string;
-  days: [number, number];
-  preview: { label: string; value: string }[];
-};
+export type EnglishScene = { id: string; label: string; prompts: string[] };
 
-export type AiMessage =
-  | { id: string; role: "user"; content: string }
+/** Ações que a Rota IA pode PROPOR. Só são aplicadas quando a pessoa toca em "Aplicar". */
+export type AiAction =
+  | { kind: "swap_days"; trip_id: string; days: [number, number] }
   | {
-      id: string;
-      role: "assistant";
-      content: string;
-      action?: AiAction;
-      caveat?: string;
-    };
+      kind: "update_day";
+      trip_id: string;
+      day_number: number;
+      changes: { origin?: string; destination?: string; plan?: string; drive_limit_hours?: number };
+    }
+  | { kind: "add_booking"; trip_id: string; booking: { title: string; type: BookingType; day_number?: number; note?: string } }
+  | { kind: "add_checklist"; trip_id: string; items: string[] };
+
+export type AiProposal = {
+  action: AiAction;
+  summary: string;
+  preview: { label: string; value: string }[];
+  caveat?: string;
+};
+
+export type AiMessageView = {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  proposal: AiProposal | null;
+  action_status: "proposed" | "applied" | "dismissed" | null;
+};
