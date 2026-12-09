@@ -73,7 +73,7 @@ export function TripCarousel({ trips }: { trips: TripCardData[] }) {
                     </IconCircle>
                     <span className="flex min-w-0 flex-col">
                       <span className="truncate text-[13px] font-semibold">{trip.title}</span>
-                      <span className="text-[11px] text-muted">{trip.subtitle}</span>
+                      <span className="line-clamp-2 text-[11px] text-muted">{trip.subtitle}</span>
                     </span>
                   </div>
                   <span className="rounded-full bg-surface px-[9px] py-1 text-[11px] font-semibold whitespace-nowrap text-primary">
@@ -84,7 +84,7 @@ export function TripCarousel({ trips }: { trips: TripCardData[] }) {
                   <span className="text-[22px] font-semibold tracking-[-0.02em]">
                     {trip.dateLabel}
                   </span>
-                  <span className="text-xs text-muted">
+                  <span className="line-clamp-2 text-xs text-muted">
                     {[trip.summary, pendingLabel(trip.pending)].filter(Boolean).join(" · ")}
                   </span>
                 </div>

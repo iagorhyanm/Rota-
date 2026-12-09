@@ -312,7 +312,7 @@ export async function createTripWithAi(_: FormState, f: FormData): Promise<FormS
     await execute(
       `INSERT INTO trips (id, owner_id, title, destination, summary, kind, start_date, end_date, estimated_cost, currency, saved, monthly_saving, inbox_token)
        VALUES (?,?,?,?,?,?,?,?,?,?,0,0,?)`,
-      [id, user.id, title, destination, plan.summary.trim().slice(0, 160) || null, plan.kind, start, end,
+      [id, user.id, title, destination, plan.summary.trim().slice(0, 80) || null, plan.kind, start, end,
        Math.max(0, Math.round(plan.estimated_cost * 100)), plan.currency, token(9)],
       conn,
     );
