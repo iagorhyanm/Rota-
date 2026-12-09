@@ -22,34 +22,40 @@ export function Screen({
 
 export function PageHeader({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
-    <div className="flex flex-col gap-1">
-      <h1 className="text-[28px] leading-8 font-semibold tracking-[-0.02em]">{title}</h1>
-      {subtitle && <p className="text-[13px] text-muted">{subtitle}</p>}
+    <div className="flex flex-col gap-1 px-1">
+      {/* Título grande do iOS: 34 px, negrito, entrelinha curta e tracking levemente negativo. */}
+      <h1 className="text-[34px] leading-[41px] font-bold tracking-[-0.015em]">{title}</h1>
+      {subtitle && <p className="text-[15px] leading-5 text-muted">{subtitle}</p>}
     </div>
   );
 }
 
 export function SectionHeader({ title, aside }: { title: string; aside?: ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between">
-      <h2 className="text-[17px] font-semibold tracking-[-0.01em]">{title}</h2>
-      {aside && <span className="text-xs text-muted">{aside}</span>}
+    <div className="flex items-baseline justify-between px-1 pt-2">
+      <h2 className="text-[22px] leading-7 font-bold tracking-[-0.01em]">{title}</h2>
+      {aside && <span className="text-[13px] text-muted">{aside}</span>}
     </div>
   );
 }
 
 export function BackLink({ href, glass, className }: { href: string; glass?: boolean; className?: string }) {
   return (
-    <Link
-      href={href}
-      aria-label="Voltar"
-      className={cn(
-        "flex size-11 shrink-0 items-center justify-center rounded-full border text-ink",
-        glass ? "border-white bg-white/85 backdrop-blur-md" : "border-line bg-surface",
-        className,
-      )}
-    >
-      <ChevronLeft size={20} strokeWidth={1.8} aria-hidden />
-    </Link>
+    glass ? (
+      // Sobre o mapa: botão redondo de vidro, como no Mapas.
+      <Link
+        href={href}
+        aria-label="Voltar"
+        className={cn("glass-nav flex size-11 shrink-0 items-center justify-center rounded-full text-ink shadow-nav", className)}
+      >
+        <ChevronLeft size={22} strokeWidth={2.2} aria-hidden />
+      </Link>
+    ) : (
+      // Nas telas: "‹ Voltar" na cor de destaque, como a barra de navegação do iOS.
+      <Link href={href} className={cn("-ml-2 flex h-11 items-center gap-0.5 self-start pr-3 text-[17px] text-primary", className)}>
+        <ChevronLeft size={26} strokeWidth={2.2} aria-hidden />
+        Voltar
+      </Link>
+    )
   );
 }

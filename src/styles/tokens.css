@@ -1,39 +1,39 @@
 /* Rota — design tokens */
 :root {
   /* cores */
-  --ink: #0C1F1B;
-  --primary: #0E2E28;
+  --ink: #1D1D1F;
+  --primary: #1A7F55;
   --on-primary: #FFFFFF;
-  --muted: #5E6B67;
-  --faint: #7D8A85;
-  --line: #E4EBE8;
-  --bg: #F5F8F6;
-  --glow: #DDF3E8;
+  --muted: #6E6E73;
+  --faint: #8E8E93;
+  --line: #E5E5EA;
+  --bg: #F2F2F7;
+  --glow: #F2F2F7;
   --surface: #FFFFFF;
-  --surface-soft: #F1F5F3;
-  --track: #E7EEEB;
-  --mint: #CDEFE0;
-  --mint-glass-from: #D6F1E4;
-  --mint-glass-to: #EFFAF4;
-  --success: #1F9D6B;
-  --success-text: #157A53;
-  --success-bg: #E6F6EE;
-  --warn-bg: #FEF3E2;
-  --warn-text: #8A4F08;
-  --plan: #5B6BB5;
-  --plan-bg: #EAECF8;
-  --plan-text: #3F4C94;
-  --dream: #D9822B;
-  --dream-bg: #FDF0E2;
-  --on-dark-muted: #B9CEC7;
+  --surface-soft: #EBEBF0;
+  --track: #E3E3E8;
+  --mint: #D6F0E2;
+  --mint-glass-from: #FFFFFF;
+  --mint-glass-to: #FFFFFF;
+  --success: #34C759;
+  --success-text: #1E7B34;
+  --success-bg: #E2F6E7;
+  --warn-bg: #FFF0DB;
+  --warn-text: #A24A00;
+  --plan: #5856D6;
+  --plan-bg: #ECEBFB;
+  --plan-text: #3634A3;
+  --dream: #FF9500;
+  --dream-bg: #FFF0DB;
+  --on-dark-muted: rgba(255, 255, 255, 0.78);
 
   /* fundos compostos */
-  --bg-screen: radial-gradient(120% 38% at 50% 0%, var(--glow) 0%, var(--bg) 62%);
+  --bg-screen: var(--bg);
   --bg-glass: linear-gradient(155deg, var(--mint-glass-from) 0%, var(--mint-glass-to) 100%);
-  --bg-dark-card: var(--primary) repeating-linear-gradient(135deg, rgba(255,255,255,0.05) 0 2px, transparent 2px 10px);
+  --bg-dark-card: linear-gradient(160deg, #23935F 0%, #12603F 100%);
 
   /* tipografia */
-  --font: 'Inter Tight', Inter, system-ui, sans-serif;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", system-ui, sans-serif;
   --text-display: 600 46px/52px var(--font);
   --text-title: 600 28px/32px var(--font);
   --text-section: 600 17px/22px var(--font);
@@ -47,8 +47,8 @@
 
   /* forma */
   --radius-card: 22px;
-  --radius-tile: 20px;
-  --radius-sheet: 28px;
+  --radius-tile: 18px;
+  --radius-sheet: 34px;
   --radius-pill: 999px;
 
   /* espaço */
@@ -61,12 +61,12 @@
   --space-6: 24px;
 
   /* sombras */
-  --shadow-glass: 0 8px 24px rgba(14, 46, 40, 0.07);
-  --shadow-nav: 0 12px 32px rgba(12, 31, 27, 0.12);
-  --shadow-chip: 0 4px 12px rgba(12, 31, 27, 0.10);
+  --shadow-glass: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-nav: 0 10px 36px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --shadow-chip: 0 2px 8px rgba(0, 0, 0, 0.08);
 
   /* movimento */
-  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-out: cubic-bezier(0.25, 1, 0.5, 1);
   --dur-press: 120ms;
   --dur-toggle: 220ms;
 }
@@ -77,12 +77,12 @@
 
 /* Extras usados nas telas de referência e ainda sem token próprio */
 :root {
-  --icon-soft: #EEF2F1;      /* fundo de ícone neutro em linhas de lista */
-  --warn-icon: #9A5B0B;      /* ícone sobre --warn-bg */
-  --toggle-off: #C9D3CF;     /* trilho do interruptor desligado, alça do sheet */
-  --dot-off: #C3CEC9;        /* indicador de página inativo */
-  --desk: #E9EEEC;           /* fundo fora da coluna no desktop */
+  --icon-soft: #E8F4EE;      /* fundo de ícone neutro em linhas de lista */
+  --warn-icon: #C96400;      /* ícone sobre --warn-bg */
+  --toggle-off: #E9E9EB;     /* trilho do interruptor desligado, alça do sheet */
+  --dot-off: #C7C7CC;        /* indicador de página inativo */
+  --desk: #E5E5EA;           /* fundo fora da coluna no desktop */
   --map-land: #E9F0EC;
-  --on-dark-accent: #9FE0C3;
-  --tip-text: #3F5550;
+  --on-dark-accent: #C9F5DC;
+  --tip-text: #3A3A3C;
 }

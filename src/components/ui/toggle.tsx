@@ -8,13 +8,13 @@ export function ToggleTrack({ on }: { on: boolean }) {
     <span
       aria-hidden
       className={cn(
-        "relative h-[30px] w-[50px] shrink-0 rounded-full transition-colors duration-200 ease-out motion-reduce:transition-none",
-        on ? "bg-primary" : "bg-toggle-off",
+        "relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-200 ease-out motion-reduce:transition-none",
+        on ? "bg-success" : "bg-toggle-off",
       )}
     >
       <span
         className={cn(
-          "absolute top-[3px] left-[3px] size-6 rounded-full bg-white shadow-[0_2px_4px_rgba(0,0,0,0.15)]",
+          "absolute top-[2px] left-[2px] size-[27px] rounded-full bg-white shadow-[0_3px_8px_rgba(0,0,0,0.15),0_1px_1px_rgba(0,0,0,0.16)]",
           "transition-transform duration-[220ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none",
           on && "translate-x-5",
         )}
@@ -41,7 +41,7 @@ export function ToggleRow({
       role="switch"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className="flex items-center justify-between gap-3 rounded-card border border-line bg-surface px-4 py-3.5 text-left"
+      className="flex items-center justify-between gap-3 rounded-card bg-surface px-4 py-3 text-left"
     >
       <span className="flex flex-col gap-0.5">
         <span className="text-sm font-semibold text-ink">{title}</span>

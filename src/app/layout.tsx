@@ -1,15 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { Inter_Tight } from "next/font/google";
 import { FloatingNav } from "@/components/nav/floating-nav";
 import { ServiceWorker } from "@/components/service-worker";
 import "./globals.css";
-
-const interTight = Inter_Tight({
-  variable: "--font-inter-tight",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: { default: "Rota", template: "%s · Rota" },
@@ -20,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#DDF3E8",
+  themeColor: "#F2F2F7",
   width: "device-width",
   initialScale: 1,
   // Sem zoom automático ao tocar num campo (iPhone) e sem a tela "andar" para os lados.
@@ -31,7 +23,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className={interTight.variable}>
+    <html lang="pt-BR">
       <body className="font-sans">
         {/* No desktop: uma coluna de 430 px centralizada. */}
         <div className="bg-screen relative mx-auto min-h-dvh w-full max-w-[430px] overflow-x-clip">

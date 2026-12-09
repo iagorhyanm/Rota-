@@ -6,7 +6,7 @@
  * Aqui eles viram utilitários do Tailwind: bg-primary, text-muted, rounded-card etc.
  */
 @theme inline {
-  --font-sans: var(--font-inter-tight), Inter, system-ui, sans-serif;
+  --font-sans: var(--font);
 
   /* As referências usam a altura de linha "normal" do navegador; onde importa, as telas fixam leading-*. */
   --text-xs--line-height: normal;
@@ -63,6 +63,8 @@
 @layer base {
   html {
     line-height: normal;
+    font-optical-sizing: auto;
+    text-rendering: optimizeLegibility;
     background: var(--desk);
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
@@ -129,10 +131,15 @@
     background: var(--bg-dark-card);
   }
   /* Vidro da navegação flutuante. */
+  /* Material de vidro (como a barra de abas do iOS): o conteúdo passa por baixo, desfocado. */
   .glass-nav {
-    background: rgba(255, 255, 255, 0.8);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
-    backdrop-filter: blur(20px) saturate(180%);
+    background: rgba(250, 250, 252, 0.72);
+    -webkit-backdrop-filter: blur(24px) saturate(190%);
+    backdrop-filter: blur(24px) saturate(190%);
+  }
+  /* Campo do iOS: preenchimento cinza translúcido, sem borda (funciona sobre fundo branco ou cinza). */
+  .ios-field {
+    background: rgba(118, 118, 128, 0.12);
   }
   @media (prefers-reduced-transparency: reduce) {
     .glass-nav {

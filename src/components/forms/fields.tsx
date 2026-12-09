@@ -2,14 +2,14 @@ import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 const field =
-  "h-12 w-full min-w-0 rounded-2xl border border-line bg-surface px-4 text-[15px] text-ink placeholder:text-faint focus:border-primary focus:outline-none";
+  "ios-field h-12 w-full min-w-0 rounded-xl border-0 px-4 text-[16px] text-ink placeholder:text-faint focus:outline-none focus:ring-2 focus:ring-primary/45";
 
 export function Field({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
   return (
     <label className="flex min-w-0 flex-1 flex-col gap-1.5">
-      <span className="text-xs font-semibold text-muted">{label}</span>
+      <span className="px-1 text-[13px] text-muted">{label}</span>
       {children}
-      {hint && <span className="text-[11px] text-muted">{hint}</span>}
+      {hint && <span className="px-1 text-xs text-muted">{hint}</span>}
     </label>
   );
 }

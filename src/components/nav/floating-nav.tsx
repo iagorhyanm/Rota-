@@ -18,17 +18,17 @@ const DESTS: Dest[] = [
 ];
 
 /**
- * Navegação flutuante: pílula de vidro de 64 px, 36 px das laterais e 22 px do fundo.
- * Ativo = fundo --primary e ícone branco; a Rota IA fica sempre com fundo --mint.
+ * Barra de abas flutuante de vidro (como no iOS 26): ícone + rótulo, o conteúdo rola por baixo.
+ * A aba ativa ganha a cor de destaque e uma cápsula clara por trás; a Rota IA tem o ícone sempre colorido.
  */
 export function FloatingNav() {
   const pathname = usePathname();
   if (pathname.startsWith("/entrar") || pathname.startsWith("/convite") || pathname.startsWith("/r/")) return null;
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(22px+env(safe-area-inset-bottom))] z-40 mx-auto w-full max-w-[430px] px-9">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(14px+env(safe-area-inset-bottom))] z-40 mx-auto w-full max-w-[430px] px-4">
       <nav
         aria-label="Navegação"
-        className="glass-nav pointer-events-auto flex h-16 items-center justify-around rounded-[32px] border border-white px-2 shadow-nav"
+        className="glass-nav pointer-events-auto flex h-[64px] items-center justify-between rounded-full border-[0.5px] border-white/70 px-1.5 shadow-nav"
       >
         {DESTS.map(({ href, label, icon: Icon, match, ai }) => {
           const active = match(pathname);
@@ -36,14 +36,14 @@ export function FloatingNav() {
             <Link
               key={href}
               href={href}
-              aria-label={label}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex size-12 items-center justify-center rounded-full",
-                active ? "bg-primary text-white" : ai ? "bg-mint text-primary" : "text-muted",
+                "flex h-[54px] flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[10px] font-semibold transition-colors",
+                active ? "bg-black/[0.06] text-primary" : ai ? "text-primary" : "text-ink",
               )}
             >
-              <Icon size={22} strokeWidth={1.8} aria-hidden />
+              <Icon size={23} strokeWidth={active ? 2.1 : 1.8} aria-hidden />
+              {label}
             </Link>
           );
         })}

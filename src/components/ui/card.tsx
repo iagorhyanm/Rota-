@@ -6,21 +6,21 @@ type CardProps<T extends ElementType> = {
   className?: string;
 } & Omit<ComponentPropsWithoutRef<T>, "as" | "className">;
 
-/** Cartão branco: fundo #FFF, borda 1 px --line, raio 22. */
+/** Cartão branco no fundo cinza agrupado (iOS): sem borda, raio 22. */
 export function Card<T extends ElementType = "div">({ as, className, ...rest }: CardProps<T>) {
   const Tag = (as ?? "div") as ElementType;
-  return <Tag className={cn("rounded-card border border-line bg-surface", className)} {...rest} />;
+  return <Tag className={cn("rounded-card bg-surface", className)} {...rest} />;
 }
 
-/** Cartão de vidro menta: gradiente 155°, borda branca, sombra suave. */
+/** Cartão de destaque: branco com sombra mínima (widget do iOS). */
 export function GlassCard<T extends ElementType = "div">({ as, className, ...rest }: CardProps<T>) {
   const Tag = (as ?? "div") as ElementType;
   return (
-    <Tag className={cn("bg-glass rounded-card border border-white shadow-glass", className)} {...rest} />
+    <Tag className={cn("bg-glass rounded-card shadow-glass", className)} {...rest} />
   );
 }
 
-/** Cartão escuro: --primary com listras diagonais sutis, texto branco. */
+/** Cartão em destaque: gradiente verde vivo (como os cartões do Fitness/Saúde), texto branco. */
 export function DarkCard<T extends ElementType = "div">({ as, className, ...rest }: CardProps<T>) {
   const Tag = (as ?? "div") as ElementType;
   return <Tag className={cn("bg-dark-card rounded-card text-white", className)} {...rest} />;

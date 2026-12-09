@@ -9,11 +9,11 @@ export function BottomSheet({ children, className }: { children: ReactNode; clas
   return (
     <section
       className={cn(
-        "relative -mt-7 flex flex-col gap-3.5 rounded-t-sheet bg-bg px-5 pt-2.5 pb-32 shadow-[0_-8px_24px_rgba(12,31,27,0.06)]",
+        "relative -mt-8 flex flex-col gap-3.5 rounded-t-sheet bg-bg px-5 pt-2 pb-32 shadow-[0_-10px_30px_rgba(0,0,0,0.10)]",
         className,
       )}
     >
-      <span aria-hidden className="h-[5px] w-9 self-center rounded-full bg-toggle-off" />
+      <span aria-hidden className="h-[5px] w-9 self-center rounded-full bg-dot-off" />
       {children}
     </section>
   );

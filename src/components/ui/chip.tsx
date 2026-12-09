@@ -9,7 +9,7 @@ const tones: Record<ChipTone, string> = {
   new: "bg-primary text-white",
   dark: "bg-primary text-white",
   mint: "bg-mint text-primary",
-  white: "bg-surface text-primary",
+  white: "bg-surface text-ink",
   plan: "bg-plan-bg text-plan-text",
   dream: "bg-dream-bg text-warn-text",
 };
@@ -19,7 +19,7 @@ export function Chip({ tone = "white", children, className }: { tone?: ChipTone;
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full px-[9px] py-1 text-[11px] leading-[14px] font-semibold whitespace-nowrap",
+        "inline-flex items-center rounded-full px-2.5 py-1 text-[12px] leading-[15px] font-semibold whitespace-nowrap",
         tones[tone],
         className,
       )}

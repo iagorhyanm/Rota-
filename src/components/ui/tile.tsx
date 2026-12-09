@@ -13,8 +13,8 @@ type TileProps = {
 /** Tile de atalho: 76 px, ícone 20 px, rótulo 11 px. O principal é escuro. */
 export function Tile({ icon, label, dark, href, onClick }: TileProps) {
   const className = cn(
-    "flex h-[76px] min-w-0 flex-1 flex-col items-center justify-center gap-1.5 rounded-tile border text-[11px] font-semibold",
-    dark ? "border-primary bg-primary text-white" : "border-line bg-surface text-ink",
+    "flex h-[78px] min-w-0 flex-1 flex-col items-center justify-center gap-1.5 rounded-tile text-[12px] font-medium [&>svg]:size-[22px]",
+    dark ? "bg-primary text-white" : "bg-surface text-ink [&>svg]:text-primary",
   );
   if (href) {
     return (

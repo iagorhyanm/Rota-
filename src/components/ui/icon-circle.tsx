@@ -17,17 +17,20 @@ export function IconCircle({
   children,
   tone = "soft",
   size = 44,
+  square,
   className,
 }: {
   children: ReactNode;
   tone?: IconTone;
   size?: number;
+  /** Quadrado arredondado (ícone de linha do Ajustes) em vez de círculo. */
+  square?: boolean;
   className?: string;
 }) {
   return (
     <span
       aria-hidden
-      className={cn("flex shrink-0 items-center justify-center rounded-full", tones[tone], className)}
+      className={cn("flex shrink-0 items-center justify-center", square ? "rounded-[10px]" : "rounded-full", tones[tone], className)}
       style={{ width: size, height: size }}
     >
       {children}
