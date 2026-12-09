@@ -4,6 +4,20 @@ import { cached, fetchJson } from "./cache";
 export type LatLng = { lat: number; lng: number };
 
 /** Nome do lugar → coordenadas (Nominatim/OpenStreetMap, cacheado por 30 dias). */
+// O Nominatim público aceita 1 pedido por segundo: as buscas entram numa fila com intervalo.
+let nominatimQueue: Promise<unknown> = Promise.resolve();
+let lastNominatim = 0;
+function nominatim<T>(url: string): Promise<T> {
+  const run = nominatimQueue.then(async () => {
+    const wait = lastNominatim + 1100 - Date.now();
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    lastNominatim = Date.now();
+    return fetchJson<T>(url);
+  });
+  nominatimQueue = run.catch(() => {});
+  return run;
+}
+
 export type Geo = LatLng & { label: string; country: string | null; country_code: string | null };
 
 type NominatimRow = { lat: string; lon: string; display_name: string; address?: { country?: string; country_code?: string } };
@@ -18,7 +32,7 @@ export async function geocode(q: string): Promise<Geo | null> {
   try {
     return await cached(`geo2:${query.toLowerCase()}`, 30 * 86400, async () => {
       const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&accept-language=pt-BR&q=${encodeURIComponent(query)}`;
-      const rows = await fetchJson<NominatimRow[]>(url);
+      const rows = await nominatim<NominatimRow[]>(url);
       if (!rows[0]) return null;
       return { lat: Number(rows[0].lat), lng: Number(rows[0].lon), label: rows[0].display_name, ...country(rows[0]) };
     });
@@ -33,7 +47,7 @@ export async function countryAt(p: LatLng): Promise<{ country: string | null; co
   try {
     return await cached(`ctry:${key}`, 180 * 86400, async () => {
       const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=3&addressdetails=1&accept-language=pt-BR&lat=${p.lat}&lon=${p.lng}`;
-      const row = await fetchJson<NominatimRow>(url);
+      const row = await nominatim<NominatimRow>(url);
       return country(row);
     });
   } catch {
