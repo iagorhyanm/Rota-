@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Do Quarto ao Mundo</title>
 <meta name="claude:search" content="Jogo de gerenciamento de carreira musical jogado no celular do empresário: você é Anthony, irmão e empresário de Iago, um cantor pop iniciante. Apps vão sendo liberados com a fama — agenda, mensagens com famosos, convites, restaurantes, paradas de sucesso e gravadora. Cuide do humor, da energia e do dinheiro até o estrelato. Começa em Marabá, no Pará. Rede social viva com posts, comentários e o perfil do Iago, escreva letras, estude inglês, prospecção, viagens, patrimônio, shows em qualquer cidade e imprevistos gerados por IA. Simulador de vida estilo BitLife com tycoon, visual escuro de palco.">
+<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+<script src="/vendor/leaflet/leaflet.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Righteous&display=swap" rel="stylesheet">
 <style>
@@ -206,6 +208,21 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .vmsg .mav{color:#fff;font-weight:600}
 .inapp .tabs{display:none}
 .inapp #home{padding-bottom:var(--dk,84px)}
+.gslot{margin:4px -16px 12px;height:430px;position:relative}
+.gmap{position:absolute;inset:0;background:#0b0a12}
+.gmap .leaflet-control-attribution{background:#0b0a12cc;color:#8a83a3;font:10px Poppins,sans-serif}
+.gmap .leaflet-control-attribution a{color:#b8b2cc}
+.gmap .leaflet-control-zoom a{background:#1a1826;color:#fff;border-color:#2a2738;width:36px;height:36px;line-height:36px}
+.gmap .leaflet-bar{border:1px solid #2a2738}
+.gtip{background:#0b0a12e6;border:1px solid #2a2738;color:#cfc9e0;font:500 11px Poppins,sans-serif;padding:2px 7px;border-radius:8px;box-shadow:none}
+.gtip:before{display:none}
+.gtip.on{color:#fff;border-color:var(--pink);font-weight:600}
+.gtip.home{color:var(--gold);border-color:#ffc93c66;font-weight:600}
+.gmap .leaflet-control-layers{background:#1a1826;color:#e8e4f4;border:1px solid #2a2738;border-radius:10px;font:13px Poppins,sans-serif}
+.gmap .leaflet-control-layers-toggle{width:36px;height:36px;background-size:20px;filter:invert(1) brightness(1.4)}
+.gmap .leaflet-control-layers-expanded{padding:8px 12px}
+.gmap .leaflet-control-layers label{min-height:32px;display:flex;align-items:center}
+.cph>div{min-width:0;flex:1}.cph .ctag{flex-shrink:0;white-space:nowrap}
 
 /*@end:home.css*/
 /*@mod:turne.css*/
@@ -822,7 +839,7 @@ function renderHome(){
  const tab=ui.tab||'vida';$('phone').classList.toggle('inapp',!!ui.app);{const dk=document.querySelector('.dock');if(dk)$('phone').style.setProperty('--dk',dk.offsetHeight+'px')}
  if(tab==='mais')renderHomeOld();
  else{$('sbDate').textContent=dTxt(S.D);$('sbMoney').textContent=money(S.money);$('sbMoney').className=S.money<0?'neg':'';
-  $('home').innerHTML=tab==='mapa'?mapView():vidaView()}
+  $('home').innerHTML=tab==='mapa'?mapView():vidaView();if(tab==='mapa')geoMount()}
  $('tabs').innerHTML=TABS.map(t=>{const bd=t.app?badgeFor(t.id):0;return `<button class="press${tab===t.id?' on':''}" data-x="tab:${t.id}" ${tab===t.id?'aria-current="page"':''}>${ic(t.ic)}<span>${t.n}</span>${bd?`<i class="badge">${bd>99?'99+':bd}</i>`:''}</button>`}).join('');
 }
 function tabAct(id){
@@ -865,13 +882,48 @@ const MSHARE={local:.08,norte:.12,br:.45,latam:.12,eu:.1,us:.09,asia:.04};
 function visited(city){return city==='Marabá'||!!S.flags['t_'+city]||S.deals.some(d=>d.st==='done'&&((d.g&&d.g.city===city)||(d.acc&&sameCity(d.acc.city,city))))}
 function cityFans(city){const reg=CITIES[city];if(!reg)return 0;const n=Object.keys(MAPXY).filter(c=>CITIES[c]===reg).length||1;return Math.round(S.fans*MSHARE[reg]*(1+((S.boost||{})[reg]||0))/n)}
 function mapView(){
- const cs=Object.keys(MAPXY),vis=cs.filter(visited),sel=ui.city&&MAPXY[ui.city]?ui.city:null,H=MAPXY['Marabá'];
+ const cs=Object.keys(window.L?GEO:MAPXY).filter(c=>CITIES[c]),vis=cs.filter(visited),sel=ui.city&&MAPXY[ui.city]?ui.city:null,H=MAPXY['Marabá'];
  const blobs=[[120,205,92,82,-10],[205,452,82,128,-8],[282,112,52,46,0],[302,300,46,92,8],[350,190,42,64,0],[356,478,30,24,0]].map(b=>`<ellipse cx="${b[0]}" cy="${b[1]}" rx="${b[2]}" ry="${b[3]}" transform="rotate(${b[4]} ${b[0]} ${b[1]})"/>`).join('');
- const lines=vis.filter(c=>c!=='Marabá').map(c=>`<line x1="${H[0]}" y1="${H[1]}" x2="${MAPXY[c][0]}" y2="${MAPXY[c][1]}"/>`).join('');
- const dots=cs.filter(c=>c!=='Marabá').map(c=>{const [x,y]=MAPXY[c],v=vis.includes(c),on=c===sel;return `<g class="mc${v?' v':''}${on?' on':''}" data-x="city:${esc(c)}" role="button" aria-label="${esc(c)}"><circle cx="${x}" cy="${y}" r="16" fill="transparent"/>${on?`<circle cx="${x}" cy="${y}" r="11" class="halo"/>`:''}<circle cx="${x}" cy="${y}" r="${v?6.5:5}" class="dot"/>${v||on?`<text x="${x+10}" y="${y+4}">${esc(c)}</text>`:''}</g>`}).join('');
- const map=`<svg class="wmap" viewBox="0 0 390 580" role="img" aria-label="Mapa das cidades do Iago"><defs><pattern id="mdots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#ffffff10"/></pattern></defs><rect width="390" height="580" fill="url(#mdots)"/><g class="blob">${blobs}</g><g class="mline">${lines}</g>${dots}<g class="home"><circle cx="${H[0]}" cy="${H[1]}" r="13" class="halo"/><circle cx="${H[0]}" cy="${H[1]}" r="9"/></g><text class="homet" x="${H[0]}" y="${H[1]+30}" text-anchor="middle">Marabá</text></svg>`;
+ const lines=vis.filter(c=>c!=='Marabá'&&MAPXY[c]).map(c=>`<line x1="${H[0]}" y1="${H[1]}" x2="${MAPXY[c][0]}" y2="${MAPXY[c][1]}"/>`).join('');
+ const dots=cs.filter(c=>c!=='Marabá'&&MAPXY[c]).map(c=>{const [x,y]=MAPXY[c],v=vis.includes(c),on=c===sel;return `<g class="mc${v?' v':''}${on?' on':''}" data-x="city:${esc(c)}" role="button" aria-label="${esc(c)}"><circle cx="${x}" cy="${y}" r="16" fill="transparent"/>${on?`<circle cx="${x}" cy="${y}" r="11" class="halo"/>`:''}<circle cx="${x}" cy="${y}" r="${v?6.5:5}" class="dot"/>${v||on?`<text x="${x+10}" y="${y+4}">${esc(c)}</text>`:''}</g>`}).join('');
+ const map=window.L?'<div id="gslot" class="gslot"></div>':`<svg class="wmap" viewBox="0 0 390 580" role="img" aria-label="Mapa das cidades do Iago"><defs><pattern id="mdots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#ffffff10"/></pattern></defs><rect width="390" height="580" fill="url(#mdots)"/><g class="blob">${blobs}</g><g class="mline">${lines}</g>${dots}<g class="home"><circle cx="${H[0]}" cy="${H[1]}" r="13" class="halo"/><circle cx="${H[0]}" cy="${H[1]}" r="9"/></g><text class="homet" x="${H[0]}" y="${H[1]+30}" text-anchor="middle">Marabá</text></svg>`;
  return `<div class="mhead"><div><h1>O Mundo</h1><small>${dTxt(S.D)}</small></div><div class="mcount"><b>${fanTxt(S.fans)} fãs</b><small>${vis.length} de ${cs.length} cidades</small></div></div>${map}${sel?cityPanel(sel):'<p class="hint" style="text-align:center">Toque numa cidade para ver fãs, propostas e contatos.</p>'}`;
 }
+/* mapa geográfico real (Leaflet + mapa escuro do OpenStreetMap/CARTO); sem rede cai no SVG */
+const GEO={'Marabá':[-5.37,-49.12],'Parauapebas':[-6.07,-49.9],'Itupiranga':[-5.13,-49.33],'Canaã dos Carajás':[-6.5,-49.88],'Belém':[-1.46,-48.49],'Santarém':[-2.44,-54.71],'Imperatriz':[-5.52,-47.48],'Manaus':[-3.12,-60.02],'Palmas':[-10.18,-48.33],'São Paulo':[-23.55,-46.63],'Rio de Janeiro':[-22.91,-43.17],'Belo Horizonte':[-19.92,-43.94],'Salvador':[-12.97,-38.5],'Fortaleza':[-3.73,-38.52],'Recife':[-8.05,-34.88],'Brasília':[-15.79,-47.88],'Porto Alegre':[-30.03,-51.23],'Medellín':[6.24,-75.58],'Bogotá':[4.71,-74.07],'Cidade do México':[19.43,-99.13],'Buenos Aires':[-34.6,-58.38],'Santiago do Chile':[-33.45,-70.67],'Lisboa':[38.72,-9.14],'Madri':[40.42,-3.7],'Londres':[51.51,-.13],'Paris':[48.86,2.35],'Miami':[25.76,-80.19],'Nova York':[40.71,-74.01],'Los Angeles':[34.05,-118.24],'Toronto':[43.65,-79.38],'Tóquio':[35.68,139.69],'Seul':[37.57,126.98],'Sydney':[-33.87,151.21]};
+let GM=null;
+function gArc(a,b){const pts=[],dx=b[1]-a[1],dy=b[0]-a[0],d=Math.hypot(dx,dy),k=.18;const mx=(a[0]+b[0])/2-dx*k,my=(a[1]+b[1])/2+dy*k;for(let i=0;i<=24;i++){const t=i/24,u=1-t;pts.push([u*u*a[0]+2*u*t*mx+t*t*b[0],u*u*a[1]+2*u*t*my+t*t*b[1]])}return d<.5?[a,b]:pts}
+function geoMount(){
+ const slot=$('gslot');if(!slot||!window.L)return;
+ if(!GM){const el=document.createElement('div');el.className='gmap';slot.appendChild(el);
+  const map=L.map(el,{zoomControl:false,worldCopyJump:true,minZoom:2,maxZoom:12,zoomSnap:.5,attributionControl:true});
+  map.attributionControl.setPrefix(false);
+  const E='https://server.arcgisonline.com/ArcGIS/rest/services/',ea='Esri, HERE, Garmin, © OpenStreetMap';
+  const dark=L.layerGroup([L.tileLayer(E+'Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,attribution:ea}),L.tileLayer(E+'Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,opacity:.7})]);
+  const sat=L.layerGroup([L.tileLayer(E+'World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:17,attribution:'Esri, Maxar, Earthstar Geographics'}),L.tileLayer(E+'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:17,opacity:.8})]);
+  (S.flags.mapSat?sat:dark).addTo(map);
+  L.control.layers({'Mapa':dark,'Satélite':sat},null,{position:'topleft'}).addTo(map);
+  map.on('baselayerchange',e=>{S.flags.mapSat=e.name==='Satélite'});
+  L.control.zoom({position:'topright'}).addTo(map);
+  GM={el,map,layer:L.layerGroup().addTo(map),sel:undefined,fit:false}}
+ if(GM.el.parentNode!==slot)slot.appendChild(GM.el);GM.map.invalidateSize({pan:false});
+ const {map,layer}=GM,cs=Object.keys(GEO).filter(c=>CITIES[c]),vis=cs.filter(visited),sel=ui.city&&GEO[ui.city]?ui.city:null,H=GEO['Marabá'];
+ layer.clearLayers();
+ vis.forEach(c=>{const f=cityFans(c);if(f>0)L.circle(GEO[c],{radius:Math.min(900e3,Math.max(40e3,Math.sqrt(f)*350)),stroke:false,fillColor:'#ff3d7f',fillOpacity:.13,interactive:false}).addTo(layer)});
+ vis.filter(c=>c!=='Marabá').forEach(c=>L.polyline(gArc(H,GEO[c]),{color:'#ff3d7f',weight:1.6,dashArray:'4 6',opacity:.85,interactive:false}).addTo(layer));
+ cs.forEach(c=>{const v=vis.includes(c),on=c===sel,home=c==='Marabá',lit=v||on||home;
+  const m=L.circleMarker(GEO[c],{radius:home||on?8:v?6:5,color:home?'#ffc93c':lit?'#ff3d7f':'#8a83a3',weight:on?3:1.5,dashArray:lit?null:'3 2',fillColor:home?'#ffc93c':'#ff3d7f',fillOpacity:lit?.95:0,bubblingMouseEvents:false}).addTo(layer);
+  if(lit)m.bindTooltip(c,{permanent:true,interactive:true,direction:'right',offset:[8,0],className:'gtip'+(on?' on':'')+(home?' home':'')});
+  else m.bindTooltip(c,{direction:'top',className:'gtip'});
+  L.circleMarker(GEO[c],{radius:18,stroke:false,fillOpacity:0,bubblingMouseEvents:false}).addTo(layer).on('click',()=>{ui.city=c;render()});
+  m.on('click',()=>{ui.city=c;render()});
+ });
+ if(!GM.fit){GM.fit=true;const pts=[H,...vis.map(c=>GEO[c])];if(sel)pts.push(GEO[sel]);
+  if(pts.length<3)map.setView([-12,-52],4);else map.fitBounds(L.latLngBounds(pts),{padding:[30,30],maxZoom:6})}
+ if(sel&&sel!==GM.sel){map.flyTo(GEO[sel],Math.max(map.getZoom(),5),{duration:prefersReduced()?0:.8})}
+ GM.sel=sel;
+}
+function prefersReduced(){return window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches}
 function cityPanel(c){
  const reg=CITIES[c],miss=needDocs(reg),deals=S.deals.filter(d=>d.st==='sched'&&((d.g&&d.g.city===c)||(d.acc&&sameCity(d.acc.city,c)))),leads=S.leads.filter(l=>l.city===c&&l.st!=='recusado');
  const shows=S.deals.filter(d=>d.st==='done'&&((d.g&&d.g.city===c)||(d.acc&&sameCity(d.acc.city,c)))).length;

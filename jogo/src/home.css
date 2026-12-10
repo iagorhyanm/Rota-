@@ -51,3 +51,18 @@
 .vmsg .mav{color:#fff;font-weight:600}
 .inapp .tabs{display:none}
 .inapp #home{padding-bottom:var(--dk,84px)}
+.gslot{margin:4px -16px 12px;height:430px;position:relative}
+.gmap{position:absolute;inset:0;background:#0b0a12}
+.gmap .leaflet-control-attribution{background:#0b0a12cc;color:#8a83a3;font:10px Poppins,sans-serif}
+.gmap .leaflet-control-attribution a{color:#b8b2cc}
+.gmap .leaflet-control-zoom a{background:#1a1826;color:#fff;border-color:#2a2738;width:36px;height:36px;line-height:36px}
+.gmap .leaflet-bar{border:1px solid #2a2738}
+.gtip{background:#0b0a12e6;border:1px solid #2a2738;color:#cfc9e0;font:500 11px Poppins,sans-serif;padding:2px 7px;border-radius:8px;box-shadow:none}
+.gtip:before{display:none}
+.gtip.on{color:#fff;border-color:var(--pink);font-weight:600}
+.gtip.home{color:var(--gold);border-color:#ffc93c66;font-weight:600}
+.gmap .leaflet-control-layers{background:#1a1826;color:#e8e4f4;border:1px solid #2a2738;border-radius:10px;font:13px Poppins,sans-serif}
+.gmap .leaflet-control-layers-toggle{width:36px;height:36px;background-size:20px;filter:invert(1) brightness(1.4)}
+.gmap .leaflet-control-layers-expanded{padding:8px 12px}
+.gmap .leaflet-control-layers label{min-height:32px;display:flex;align-items:center}
+.cph>div{min-width:0;flex:1}.cph .ctag{flex-shrink:0;white-space:nowrap}
