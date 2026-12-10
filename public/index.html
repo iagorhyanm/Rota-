@@ -906,7 +906,8 @@ function painelView(){
  S.inv.filter(i=>!i.dl||i.dl>=S.D).slice(0,2).forEach(i=>pend.push(['gold','Convite: '+esc((INV[i.k]||{}).t||'evento'),i.dl?'responder até '+dShort(i.dl):'Convites','open:invites']));
  const nl=S.leads.filter(l=>l.st==='novo');if(nl.length&&S.apps.mail)pend.push(['blue',nl.length+' contato'+(nl.length>1?'s':'')+' esperando e-mail',esc([...new Set(nl.map(l=>l.city))].slice(0,4).join(', '))+(nl.length>4?'…':''),'open:mail']);
  allCT().filter(c=>S.known[c.id]&&(S.unread[c.id]||0)>0).slice(0,3).forEach(c=>{const th=S.th[c.id]||[],m=th[th.length-1];pend.push(['ok',esc(c.n)+(c.id==='iago'?' mandou mensagem':''),m?esc(m.t.slice(0,60)):'Mensagem nova','openchat:'+c.id])});
- if(S.tour&&S.tour.st==='plan'){const T=S.tour,miss=(T.concept||[]).filter(x=>!x.ok&&!x.cut).length;if(miss)pend.push(['gold',esc(T.name)+': '+miss+' ideia'+(miss>1?'s':'')+' sem fornecedor','Estreia em '+(T.start-S.D)+' dias','open:tour'])}
+ if(S.tprop)pend.push(['gold','Proposta: turnê de '+S.tprop.dn+' datas · '+esc(REG[S.tprop.reg].n),esc(S.tprop.n)+' · responder até '+dShort(S.tprop.dl),'tprop:open']);
+ if(S.tour&&S.tour.st==='plan'){const T=S.tour,miss=((T.concept||{}).items||[]).filter(x=>conceptSt(x.k)[1]==='sem preço').length;if(miss)pend.push(['gold',esc(T.name)+': '+miss+' ideia'+(miss>1?'s':'')+' sem preço','Estreia em '+(T.start-S.D)+' dias','open:tour'])}
  const pill=(t,v,c)=>`<span class="ppill ${c}">${t} ${v}</span>`;
  return `<div class="pnl"><div class="pnlh"><small>Escritório · Anthony</small><small>${esc(dTxt(S.D))}</small></div>
  <div class="pnli"><div class="pnlav" aria-hidden="true">I</div><div><h1>Iago</h1><p>${age()} anos · Fase ${S.phase+1} · ${esc(ph.n)}</p><div class="ppills">${pill('Humor',Math.round(S.mood),S.mood>=50?'ok':'pink')}${pill('Energia',Math.round(S.energy),'gold')}${pill('Vocal',Math.round(S.vocal||0),'pink')}</div></div></div></div>
@@ -1042,6 +1043,7 @@ function tourDates(t){const cs=t.regs.flatMap(r=>Object.keys(MAPXY).filter(c=>CI
  return out}
 async function tourCreate(){
  const t=ui.tn;ui.tn=null;$('sheet').classList.remove('on');
+ if(S.tour&&S.tour.st==='done')(S.tours=S.tours||[]).push({name:S.tour.name,n:S.tour.dates.length,end:S.D});
  S.tour={name:t.name,st:'plan',start:S.D+t.in,budget:t.bud,dates:tourDates(t),concept:{q:'',items:[]},crew:TROLES.map(r=>({k:r.k,st:'aberta'})),quotes:[],orders:[],chats:{},vst:{},paidSal:{},made:S.D};
  S.apps.tour=S.D;credit('marco',`Turnê anunciada: ${t.name}`,`${t.n} datas`);note(`Turnê criada: ${t.name}`,'tour',`Estreia em ${t.in} dias`);
  ui.app='tour';ui.ttab='visao';render();
@@ -1069,6 +1071,7 @@ function conceptSt(k){const T=S.tour,ord=T.orders.some(o=>o.items.some(i=>i.k===
 /* telas */
 function tourView(){const T=S.tour;if(!T)return '<p class="hint">Nenhuma turnê ainda.</p>';
  if(ui.tsub&&ui.tsub.startsWith('chat:'))return tChat(ui.tsub.slice(5));
+ if(ui.tsub&&ui.tsub.startsWith('crew:')){const [,k,i]=ui.tsub.split(':');return tCrewChat(k,+i)}
  const tab=ui.ttab||'visao',body=tab==='datas'?tDates():tab==='forn'?tVendors():tab==='orc'?tBudget():tOverview();
  return `<nav class="ttabs">${[['visao','Visão','home'],['datas','Datas','calendar'],['forn','Fornecedores','users'],['orc','Orçamento','wallet']].map(x=>`<button class="press${tab===x[0]?' on':''}" data-x="tt:${x[0]}">${ic(x[2])}<span>${x[1]}</span></button>`).join('')}</nav>${body}`}
 function tOverview(){const T=S.tour,by=tCommitted(),com=Object.values(by).reduce((a,b)=>a+b,0),regs=new Set(T.dates.map(d=>d.reg)),est=T.dates.filter(d=>d.type==='estadio').length,left=T.start-S.D;
@@ -1134,32 +1137,67 @@ function tClose(cat,i){const T=S.tour,s=tScen(cat)[+i];if(!s)return;const first=
  toast('Fechado',`${s.n} · entrada de ${T$(first)}`,'star');note(`Turnê: fechou ${s.n}`,'tour',`${T$(s.total)} em 3 parcelas`);save();render()}
 /* contratação da equipe */
 function tCrew(k){const r=TROLES.find(x=>x.k===k),c=TCAND[k];
- $('sbox').innerHTML=`<div class="grab"></div><div class="who">Equipe da turnê</div><h2>${r.n}</h2><p>Três indicações. Salário por mês até o fim da turnê.</p><div class="list">${c.map((x,i)=>{const sal=Math.round(r.s*[1,.7,1.25][i]*fameM()/1000)*1000;return `<button class="row press" data-x="thire:${k}:${i}"><div class="tx"><b>${esc(x[0])}</b><small>${esc(x[1])} · ${esc(x[2])}${x[3]?' · <span class="pink">'+esc(x[3])+'</span>':''} · ${T$(sal)}/mês</small></div></button>`}).join('')}</div><div class="ch"><button class="btn g press" data-x="close">Fechar</button></div>`;
+ $('sbox').innerHTML=`<div class="grab"></div><div class="who">Equipe da turnê</div><h2>${r.n}</h2><p>Três indicações. Abra a conversa e negocie o salário por mês.</p><div class="list">${c.map((x,i)=>{const sal=Math.round(r.s*[1,.7,1.25][i]*fameM()/1000)*1000;return `<button class="row press" data-x="tcc:${k}:${i}"><div class="tx"><b>${esc(x[0])}</b><small>${esc(x[1])} · ${esc(x[2])}${x[3]?' · <span class="pink">'+esc(x[3])+'</span>':''} · ${T$(sal)}/mês</small></div></button>`}).join('')}</div><div class="ch"><button class="btn g press" data-x="close">Fechar</button></div>`;
  sheetCb=null;$('sheet').classList.add('on')}
-function tHire(k,i){const T=S.tour,r=TROLES.find(x=>x.k===k),x=TCAND[k][+i],sal=Math.round(r.s*[1,.7,1.25][+i]*fameM()/1000)*1000,c=T.crew.find(y=>y.k===k);
+function tHire(k,i){const T=S.tour,r=TROLES.find(x=>x.k===k),x=TCAND[k][+i],of=(T.coffer||{})[k+':'+i],sal=of&&of.st==='agreed'?of.sal:tAsk(k,+i),c=T.crew.find(y=>y.k===k);if(c.st==='contratado')return;ui.tsub=null;
  Object.assign(c,{st:'contratado',n:x[0],cv:x[1],pers:x[2],hist:x[3],sal,from:S.D});T.paidSal[k]=S.D;S.money-=sal;S.L.outros=(S.L.outros||0)-sal;
- $('sheet').classList.remove('on');toast('Contratado(a)',`${x[0]} · ${r.n}`,'users');note(`Turnê: ${x[0]} contratado(a)`,'tour',r.n);save();render()}
+ $('sheet').classList.remove('on');toast('Contratado(a)',`${x[0]} · ${r.n} · ${T$(sal)}/mês`,'users');remember('iago',`Anthony contratou ${x[0]} como ${r.n.toLowerCase()} da turnê`);note(`Turnê: ${x[0]} contratado(a)`,'tour',r.n);save();render()}
+/* equipe negociada no chat */
+function tAsk(k,i){const r=TROLES.find(x=>x.k===k);return Math.round(r.s*[1,.7,1.25][i]*fameM()/1000)*1000}
+function tFloor(k,i){const p=TCAND[k][i][2];return Math.round(tAsk(k,i)*(/barat|nova/.test(p)?.72:/cara|exigente|perfeccion|explosiv/.test(p)?.9:.8)/1000)*1000}
+function tCrewOpen(k,i){const T=S.tour;T.cchats=T.cchats||{};T.coffer=T.coffer||{};const id=k+':'+i,x=TCAND[k][i];
+ if(!T.cchats[id]){T.cchats[id]=[{f:'t',t:`Oi, Anthony. Vi a ${T.name}. Pra ${TROLES.find(r=>r.k===k).n.toLowerCase()} eu fecho por ${T$(tAsk(k,i))} por mês, até a última data.`}];T.coffer[id]={sal:tAsk(k,i),st:'open'}}save()}
+function tCrewChat(k,i){const T=S.tour,id=k+':'+i,x=TCAND[k][i],r=TROLES.find(y=>y.k===k),th=(T.cchats||{})[id]||[],of=(T.coffer||{})[id]||{sal:tAsk(k,i),st:'open'},busy=ui.tbusy===id,done=T.crew.find(c=>c.k===k).st==='contratado';
+ return `<div class="tch"><span class="mav">${ini(x[0])}</span><div><b>${esc(x[0])} · ${esc(r.n)}</b><small>${esc(x[1])} · ${esc(x[2])}${x[3]?' · <span class="pink">'+esc(x[3])+'</span>':''}</small></div></div>
+ <div class="thread">${th.map(m=>`<div class="bub ${m.f==='m'?'me':'them'}">${esc(m.t)}</div>`).join('')}${busy?'<div class="typing"><i></i><i></i><i></i></div>':''}</div>
+ <div class="tq"><p class="mlbl">Na mesa</p><div class="mrow"><span>Salário por mês</span><b>${T$(of.sal)}</b></div><div class="mrow"><span>Situação</span><b class="${of.st==='agreed'?'okc':of.st==='walked'?'pink':''}">${of.st==='agreed'?'Combinado':of.st==='walked'?'Desistiu':'Negociando'}</b></div>
+ ${done?'<p class="okc" style="margin:6px 0 0;font-size:13px">Vaga preenchida</p>':of.st!=='walked'?`<button class="btn press" data-x="thire:${k}:${i}" style="width:100%;margin-top:8px">Contratar por ${T$(of.sal)}/mês</button>`:''}</div>
+ ${of.st==='walked'||done?'<div class="mbtns"><button class="btn g press" data-x="tback">Voltar</button></div>':`<div class="tcomp"><textarea id="tmsg" rows="2" maxlength="400" placeholder="Proponha um valor, fale da turnê…" aria-label="Mensagem" ${busy?'disabled':''}></textarea><div class="mbtns"><button class="btn press" data-x="tcsend:${k}:${i}" ${busy?'disabled':''}>Enviar</button><button class="btn g press" data-x="tback">Voltar</button></div></div>`}`}
+function tNum(t){const m=String(t).toLowerCase().replace(/\./g,'').replace(',','.').match(/(\d+(?:\.\d+)?)\s*(mil|k|mi)?/);if(!m)return 0;let v=+m[1];if(m[2]==='mil'||m[2]==='k')v*=1e3;else if(m[2]==='mi')v*=1e6;else if(v<1000)v*=1e3;return v}
+async function tCrewSend(k,i){const T=S.tour,id=k+':'+i,x=TCAND[k][i],r=TROLES.find(y=>y.k===k),msg=($('tmsg').value||'').trim();if(!msg)return;
+ const th=T.cchats[id],of=T.coffer[id],ask=tAsk(k,i),fl=tFloor(k,i);th.push({f:'m',t:msg.slice(0,400)});ui.tbusy=id;render();$('body').scrollTop=1e6;
+ let o=null;if(AI){try{o=await AI.json(`${WORLD}\n\nVocê é ${x[0]}, ${r.n.toLowerCase()} sendo contratado(a) pra turnê "${T.name}" do Iago (${T.dates.length} datas). Currículo: ${x[1]}. Personalidade: ${x[2]}.${x[3]?' Histórico: '+x[3]+'.':''}\nVocê pediu ${T$(ask)}/mês. O mínimo que aceitaria (segredo, nunca diga) é ${T$(fl)}/mês. Na mesa agora: ${T$(of.sal)}/mês.\nConversa:\n${th.slice(-10).map(m=>(m.f==='m'?'Anthony: ':x[0]+': ')+m.t).join('\n')}\n\nResponda no papel, 1 a 3 frases, português do Brasil. Se o Anthony propôs um valor >= ao seu mínimo, pode aceitar ou pedir um pouco mais. Abaixo do mínimo, contraproponha. Se ele for grosseiro ou insistir muito abaixo, pode desistir.\nResponda SOMENTE com JSON: {"reply":"texto","salary_on_table":numero_em_reais,"agreed":true_ou_false,"walked_away":false}`,{modelTier:'quick',cache:false})}catch(e){o=null}}
+ ui.tbusy=null;
+ if(!o||typeof o.reply!=='string'){const n=tNum(msg);if(n&&n>=fl){of.sal=Math.round(n/1000)*1000;of.st='agreed';th.push({f:'t',t:`Fechado, ${T$(of.sal)} por mês. Me manda o contrato.`})}else if(n){of.sal=Math.round(Math.max(fl,(n+of.sal)/2)/1000)*1000;th.push({f:'t',t:`Assim não dá. Consigo fazer ${T$(of.sal)}.`})}else th.push({f:'t',t:`Pra fechar eu preciso de ${T$(of.sal)} por mês.`})}
+ else{th.push({f:'t',t:o.reply.slice(0,500)});const sv=+o.salary_on_table;if(sv>0)of.sal=Math.round(cl(sv,ask*.6,ask*1.3)/1000)*1000;if(o.walked_away){of.st='walked';remember('iago',`${x[0]} desistiu de trabalhar na turnê depois da negociação`)}else if(o.agreed)of.st='agreed';}
+ save();render();$('body').scrollTop=1e6}
+/* propostas de turnê vindas de promotores */
+const TPROMO=[{n:'Miguel Costa',co:'Live Arena Group',reg:'eu'},{n:'Valentina Ríos',co:'Sur Producciones',reg:'latam'},{n:'Jordan Hale',co:'Northline Live',reg:'us'},{n:'Cláudio Menezes',co:'Brasil Show Entretenimento',reg:'br'},{n:'Kenji Mori',co:'Pacific Stage',reg:'asia'}];
+function tPropTick(){
+ const p=S.tprop;if(p){if(p.dl<S.D){S.tprop=null;note(`Proposta de turnê da ${p.co} expirou`,null,'Ninguém respondeu');}return false}
+ if(S.phase<2||(S.tour&&S.tour.st!=='done')||S.D-(S.flags.tpLast||0)<75||Math.random()>0.04)return false;
+ const pr=pick(TPROMO.filter(x=>x.reg!=='asia'||S.phase>=3)),dn=pick([8,12,16]),guar=Math.round(dn*7e5*fameM()*(REG[pr.reg].m||1)/1e4)*1e4;
+ S.flags.tpLast=S.D;S.tprop={...pr,dn,guar,dl:S.D+14};
+ note(`Proposta de turnê: ${pr.co}`,null,`${dn} datas · garantia de ${T$(guar)}`);toast('Proposta de turnê',`${pr.n} · ${pr.co}`,'star','tprop:open');return true}
+function tPropAct(a){const p=S.tprop;if(!p)return;
+ if(a==='open'){$('sbox').innerHTML=`<div class="grab"></div><div class="who">${esc(p.n)} · ${esc(p.co)}</div><h2>Turnê de ${p.dn} datas: ${esc(REG[p.reg].n)}</h2><p>A ${esc(p.co)} banca a venda dos ingressos e garante <b>${T$(p.guar)}</b>: 30% agora e o resto na última data. Vocês ficam com 30% da bilheteria e pagam a produção (palco, equipe, fornecedores).</p><p class="hint">Responder até ${dShort(p.dl)}.</p>
+  <div class="ch"><button class="btn press" data-x="tprop:yes">Aceitar e montar</button><button class="btn g press" data-x="tprop:no">Recusar</button></div>`;sheetCb=null;$('sheet').classList.add('on');return}
+ if(a==='no'){S.tprop=null;$('sheet').classList.remove('on');note(`Recusou a turnê da ${p.co}`);save();render();return}
+ if(a==='yes'){S.tprop=null;const adv=Math.round(p.guar*0.3);earn('shows',adv);
+  ui.tn={name:`Iago ${REG[p.reg].n} Tour`.slice(0,40),n:p.dn,regs:[p.reg],big:p.dn>=12?1:0,in:90,bud:tourBudgetSug(p.dn)};
+  tourCreate().then(()=>{});S.tour.promo={n:p.n,co:p.co,guar:p.guar,rest:p.guar-adv};toast('Turnê aceita',`Adiantamento de ${T$(adv)}`,'star');save()}}
 /* execução: parcelas, salários, entregas e as datas acontecendo */
-function tourDay(){const T=S.tour;if(!T||T.st==='done')return false;let stop=false;
+function tourDay(){const T=S.tour;if(!T||T.st==='done')return tPropTick();let stop=false;
  if(S.D===T.start)T.orders.forEach(o=>{if(o.due>0){S.money-=o.due;S.L.outros=(S.L.outros||0)-o.due;o.paid+=o.due;o.due=0}});
  T.crew.forEach(c=>{if(c.st==='contratado'&&S.D-(T.paidSal[c.k]||c.from)>=30){T.paidSal[c.k]=S.D;S.money-=c.sal;S.L.outros=(S.L.outros||0)-c.sal}});
  const d=T.dates.find(x=>!x.done&&x.D<=S.D);if(!d)return false;
  T.st='run';d.done=1;const late=T.orders.filter(o=>o.deliver>S.D),noDir=!T.crew.some(c=>c.k==='dir'&&c.st==='contratado');
  const stage=T.orders.length?1:0.85;let q=(late.length?0.88:1)*(noDir?0.9:1)*stage*(S.energy<25?0.9:1);
  T.orders.forEach(o=>{const v=TVEND.find(x=>x.id===o.v);if(Math.random()<(1-v.rel)*0.1){q*=0.95;S.money-=Math.round(o.total*0.02);note(`Turnê: problema com ${v.n} em ${d.city}`,'tour','Conserto pago e show prejudicado')}});
- const dem=S.fans*(MSHARE[d.reg]||.1)*0.03*(1+S.hype/150),pub=Math.round(Math.min(d.cap,dem*rnd(0.85,1.15)*q)),rev=Math.round(pub*d.price*0.7),cost=Math.round(T.budget*0.01);
+ const dem=S.fans*(MSHARE[d.reg]||.1)*0.03*(1+S.hype/150),pub=Math.round(Math.min(d.cap,dem*rnd(0.85,1.15)*q)),rev=Math.round(pub*d.price*0.7*(T.promo?0.3:1)),cost=Math.round(T.budget*0.01);
  earn('shows',rev-cost);addF(pub*0.25*q);S.energy=cl(S.energy-12);S.hype=cl(S.hype+(q>0.95?2:-1));
  d.res=`${num(pub)} pessoas · ${T$(rev)} de bilheteria${late.length?' · faltou '+late.flatMap(o=>o.items.map(i=>i.n.toLowerCase())).slice(0,2).join(', '):''}`;
  note(`${T.name}: ${d.city}`,'tour',d.res);
  if(late.length&&!T.lateCrisis){T.lateCrisis=1;stop=true;setTimeout(()=>crisisNew(`Na estreia da ${T.name} em ${d.city}, ${late.map(o=>TVEND.find(v=>v.id===o.v).n).join(' e ')} não entregou a tempo: ${late.flatMap(o=>o.items.map(i=>i.n)).join(', ')} faltou no palco.`),900)}
- if(T.dates.every(x=>x.done)){T.st='done';const tot=T.dates.reduce((a,x)=>a+(+(x.res||'').split(' ')[0].replace(/\D/g,'')||0),0);credit('marco',`${T.name} encerrada`,`${T.dates.length} datas · ${num(tot)} pessoas`);toast(`${T.name} encerrada`,`${num(tot)} pessoas em ${T.dates.length} datas`,'trophy','open:tour');stop=true}
+ if(T.dates.every(x=>x.done)){T.st='done';if(T.promo&&T.promo.rest){earn('shows',T.promo.rest);note(`${T.promo.co} pagou o resto da garantia`,'tour',T$(T.promo.rest));T.promo.rest=0}const tot=T.dates.reduce((a,x)=>a+(+(x.res||'').split(' ')[0].replace(/\D/g,'')||0),0);credit('marco',`${T.name} encerrada`,`${T.dates.length} datas · ${num(tot)} pessoas`);toast(`${T.name} encerrada`,`${num(tot)} pessoas em ${T.dates.length} datas`,'trophy','open:tour');stop=true}
  return stop}
 function tourAct(k,a,b){
  if(k==='tt'){ui.ttab=a;ui.tsub=null;$('body').scrollTop=0}else if(k==='tcat')ui.tcat=a;else if(k==='tcat2')ui.tcat2=a;
  else if(k==='tchat'){ui.tsub='chat:'+a}else if(k==='tback')ui.tsub=null;else if(k==='tsend')return tSend(a);else if(k==='tsave')return tSave(+a);
+ else if(k==='tcc'){$('sheet').classList.remove('on');ui.tsub='crew:'+a+':'+b;tCrewOpen(a,+b)}else if(k==='tcsend')return tCrewSend(a,+b);else if(k==='tprop')return tPropAct(a);
  else if(k==='tclose')return tClose(a,b);else if(k==='tcrew')return tCrew(a);else if(k==='thire')return tHire(a,b);else if(k==='tnew'){ui.tn=null;return tourNew()}else if(k==='tn')return tnAct(a,b);
- render();if(k==='tchat')$('body').scrollTop=1e6}
-function tourCard(){if(S.tour||S.phase<2)return '';return `<button class="vcard press" data-x="tnew"><p class="vk gold">Ideia</p><b>Montar uma turnê</b><small>Datas, conceito do Iago, equipe, fornecedores e orçamento</small></button>`}
+ render();if(k==='tchat'||k==='tcc')$('body').scrollTop=1e6}
+function tourCard(){if(S.tprop){const p=S.tprop;return `<button class="vcard press" data-x="tprop:open"><p class="vk pink">Proposta de turnê · responder até ${dShort(p.dl)}</p><b>${esc(p.n)}, ${esc(p.co)}</b><small>${p.dn} datas · ${esc(REG[p.reg].n)} · garantia de ${T$(p.guar)}</small></button>`}if((S.tour&&S.tour.st!=='done')||S.phase<2)return '';return `<button class="vcard press" data-x="tnew"><p class="vk gold">Ideia</p><b>Montar uma turnê</b><small>Datas, conceito do Iago, equipe, fornecedores e orçamento</small></button>`}
 
 /*@end:turne.js*/
 /* ---------- CONTA (save na nuvem, servidor próprio) ---------- */
@@ -2744,7 +2782,7 @@ document.addEventListener('click',e=>{
  if(k==='ia')return iaAct(a);
  if(k==='cr')return crAct(a);
  if(k==='tab')return tabAct(a);
- if(['tt','tcat','tcat2','tchat','tback','tsend','tsave','tclose','tcrew','thire','tnew','tn'].includes(k))return tourAct(k,a,c);
+ if(['tt','tcat','tcat2','tchat','tback','tsend','tsave','tclose','tcrew','thire','tnew','tn','tcc','tcsend','tprop'].includes(k))return tourAct(k,a,c);
  if(k==='city'){ui.city=ui.city===a?null:a;return render()}
  if(k==='cityact')return cityAct(a);
  if(k==='sexp')return exportSave();
@@ -2801,7 +2839,7 @@ document.addEventListener('click',e=>{
 function intro(){sheet({who:'Prólogo',t:'Um quarto, um celular e uma voz',x:'Marabá, Pará. Seu irmão caçula, Iago, tem 15 anos e canta no quarto, numa casa simples da Folha 28. Você é o Anthony, irmão do meio. Ontem ouviu uma gravação dele e ficou arrepiado. Hoje decidiu ser o empresário dele.<br><br>Este celular agora é o escritório de vocês. Apps, contatos e convites aparecem conforme a fama cresce. Você pode escrever o que quiser nas conversas, e imprevistos podem surgir a qualquer momento.',ch:[{l:'Começar',f:()=>{inbound('iago','mano, sério que tu vai ser meu empresário?? bora fazer isso dar certo');save()}}]})}
 
 /* ---------- INÍCIO ---------- */
-unlocks();render();renderMeet();renderIago();
+unlocks();render();renderMeet();renderIago();window.dqS=()=>S;
 if(isNew)intro();
 /* ---------- CONTA E SAVE NA NUVEM ---------- */
 (async()=>{try{const me=await accApi('/api/me');ACC=me.user;if(ACC){await cloudSync();render()}}catch(e){}})();

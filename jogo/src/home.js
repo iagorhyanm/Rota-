@@ -54,7 +54,8 @@ function painelView(){
  S.inv.filter(i=>!i.dl||i.dl>=S.D).slice(0,2).forEach(i=>pend.push(['gold','Convite: '+esc((INV[i.k]||{}).t||'evento'),i.dl?'responder até '+dShort(i.dl):'Convites','open:invites']));
  const nl=S.leads.filter(l=>l.st==='novo');if(nl.length&&S.apps.mail)pend.push(['blue',nl.length+' contato'+(nl.length>1?'s':'')+' esperando e-mail',esc([...new Set(nl.map(l=>l.city))].slice(0,4).join(', '))+(nl.length>4?'…':''),'open:mail']);
  allCT().filter(c=>S.known[c.id]&&(S.unread[c.id]||0)>0).slice(0,3).forEach(c=>{const th=S.th[c.id]||[],m=th[th.length-1];pend.push(['ok',esc(c.n)+(c.id==='iago'?' mandou mensagem':''),m?esc(m.t.slice(0,60)):'Mensagem nova','openchat:'+c.id])});
- if(S.tour&&S.tour.st==='plan'){const T=S.tour,miss=(T.concept||[]).filter(x=>!x.ok&&!x.cut).length;if(miss)pend.push(['gold',esc(T.name)+': '+miss+' ideia'+(miss>1?'s':'')+' sem fornecedor','Estreia em '+(T.start-S.D)+' dias','open:tour'])}
+ if(S.tprop)pend.push(['gold','Proposta: turnê de '+S.tprop.dn+' datas · '+esc(REG[S.tprop.reg].n),esc(S.tprop.n)+' · responder até '+dShort(S.tprop.dl),'tprop:open']);
+ if(S.tour&&S.tour.st==='plan'){const T=S.tour,miss=((T.concept||{}).items||[]).filter(x=>conceptSt(x.k)[1]==='sem preço').length;if(miss)pend.push(['gold',esc(T.name)+': '+miss+' ideia'+(miss>1?'s':'')+' sem preço','Estreia em '+(T.start-S.D)+' dias','open:tour'])}
  const pill=(t,v,c)=>`<span class="ppill ${c}">${t} ${v}</span>`;
  return `<div class="pnl"><div class="pnlh"><small>Escritório · Anthony</small><small>${esc(dTxt(S.D))}</small></div>
  <div class="pnli"><div class="pnlav" aria-hidden="true">I</div><div><h1>Iago</h1><p>${age()} anos · Fase ${S.phase+1} · ${esc(ph.n)}</p><div class="ppills">${pill('Humor',Math.round(S.mood),S.mood>=50?'ok':'pink')}${pill('Energia',Math.round(S.energy),'gold')}${pill('Vocal',Math.round(S.vocal||0),'pink')}</div></div></div></div>
