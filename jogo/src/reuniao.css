@@ -37,3 +37,4 @@
 .mties .gold{color:var(--gold)}.mties .blue{color:#8b8cf7}.mties .pink{color:var(--pink)}.mties .ok{color:var(--ok)}
 .mties p{margin:0;font-size:13.5px;line-height:1.45;color:var(--mut)}.mties p b{color:var(--ink)}
 @media (prefers-reduced-motion:reduce){.meet{transition:none}.mb{animation:none}}
+.chips button:disabled{opacity:.4;cursor:not-allowed}
