@@ -13,7 +13,7 @@
 .trow em{font-style:normal;font-size:13px;font-weight:600;color:var(--mut)}.okc{color:var(--ok)!important}
 .mav.dash{background:none;border:2px dashed var(--s3)}
 .tdn{width:28px;height:28px;border-radius:50%;background:var(--s2);display:grid;place-items:center;font-size:12px;flex:none}
-.ttabs{position:sticky;top:-1px;z-index:4;display:grid;grid-template-columns:repeat(4,1fr);background:var(--bg);border-bottom:1px solid var(--s2);margin:0 -16px 14px;padding:6px 0 8px}
+.ttabs{position:sticky;top:-1px;z-index:4;display:grid;grid-template-columns:repeat(5,1fr);background:var(--bg);border-bottom:1px solid var(--s2);margin:0 -16px 14px;padding:6px 0 8px}
 .ttabs button{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:48px;font-size:11.5px;color:var(--mut)}.ttabs button.on{color:var(--gold)}
 .tvend{display:block;width:100%;text-align:left;background:var(--s1);border-radius:18px;padding:13px 15px;margin:10px 0}
 .tvh{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.tvh em{font-style:normal;font-size:12.5px;font-weight:600}
@@ -26,3 +26,4 @@
 .tcats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tcats div{background:var(--s1);border-radius:14px;padding:9px 11px}.tcats small{display:block;color:var(--mut);font-size:11.5px}.tcats b{font-size:13.5px}
 .tsc{background:var(--s1);border:1px solid var(--s3);border-radius:18px;padding:13px 15px;margin:10px 0}.tsc.best{border-color:#22c55e66}
 .tsc small{color:var(--mut);font-size:12.5px}.tsc p{margin:6px 0 0;font-size:13px}
+.tq .mut{color:var(--mut);font-size:12px}

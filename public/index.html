@@ -269,7 +269,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .trow em{font-style:normal;font-size:13px;font-weight:600;color:var(--mut)}.okc{color:var(--ok)!important}
 .mav.dash{background:none;border:2px dashed var(--s3)}
 .tdn{width:28px;height:28px;border-radius:50%;background:var(--s2);display:grid;place-items:center;font-size:12px;flex:none}
-.ttabs{position:sticky;top:-1px;z-index:4;display:grid;grid-template-columns:repeat(4,1fr);background:var(--bg);border-bottom:1px solid var(--s2);margin:0 -16px 14px;padding:6px 0 8px}
+.ttabs{position:sticky;top:-1px;z-index:4;display:grid;grid-template-columns:repeat(5,1fr);background:var(--bg);border-bottom:1px solid var(--s2);margin:0 -16px 14px;padding:6px 0 8px}
 .ttabs button{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:48px;font-size:11.5px;color:var(--mut)}.ttabs button.on{color:var(--gold)}
 .tvend{display:block;width:100%;text-align:left;background:var(--s1);border-radius:18px;padding:13px 15px;margin:10px 0}
 .tvh{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.tvh em{font-style:normal;font-size:12.5px;font-weight:600}
@@ -282,8 +282,30 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .tcats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tcats div{background:var(--s1);border-radius:14px;padding:9px 11px}.tcats small{display:block;color:var(--mut);font-size:11.5px}.tcats b{font-size:13.5px}
 .tsc{background:var(--s1);border:1px solid var(--s3);border-radius:18px;padding:13px 15px;margin:10px 0}.tsc.best{border-color:#22c55e66}
 .tsc small{color:var(--mut);font-size:12.5px}.tsc p{margin:6px 0 0;font-size:13px}
+.tq .mut{color:var(--mut);font-size:12px}
 
-/*@end:turne.css*/</style>
+/*@end:turne.css*/
+/*@mod:gravadora.css*/
+.cert{background:linear-gradient(160deg,#f6f1e4,#e9e0c8);color:#2a2418;border-radius:16px;padding:18px 16px 14px;box-shadow:0 0 0 1px #c9b98f inset,0 0 0 5px #f6f1e4 inset,0 0 0 6px #c9b98f inset;margin-top:4px}
+.cert .ch1{text-align:center;border-bottom:1px solid #c9b98f;padding-bottom:10px;margin-bottom:10px}
+.cert .ch1 span{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#2a2418;color:#f6f1e4}
+.cert .ch1 span svg{width:18px;height:18px}
+.cert .ch1 b{display:block;letter-spacing:.2em;font-size:15px;margin-top:6px}
+.cert .ch1 small{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:#6d5f3e}
+.cert dl{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;margin:0;font-size:13px}
+.cert dt{color:#6d5f3e}.cert dd{margin:0;font-weight:600}
+.cert dd.code{font-family:ui-monospace,monospace;letter-spacing:.06em}
+.cert .sig{margin-top:14px;text-align:right}
+.cert .sig i{font-family:"Brush Script MT","Segoe Script",cursive;font-size:22px;display:block;border-bottom:1px solid #2a2418;padding-bottom:2px}
+.cert .sig small{font-size:11px;color:#6d5f3e}
+.lres{background:var(--s1,#15151c);border-radius:14px;padding:12px;border-left:3px solid var(--gold)}
+.lres.no{border-left-color:var(--pink)}
+.lres .lh{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.lres .lh span{font-size:12px;color:var(--mut)}
+.lres p{margin:6px 0 10px;font-size:14px;color:var(--ink)}
+.lres .bt2{flex-wrap:wrap}
+
+/*@end:gravadora.css*/</style>
 <section id="screen" aria-hidden="true">
  <div class="bar"><button class="back press" data-x="back"><svg class="i"><use href="#i-back"/></svg>Início</button><h2 id="stitle"></h2></div>
  <div id="body"></div>
@@ -932,6 +954,7 @@ function painelView(){
  S.inv.filter(i=>!i.dl||i.dl>=S.D).slice(0,2).forEach(i=>pend.push(['gold','Convite: '+esc((INV[i.k]||{}).t||'evento'),i.dl?'responder até '+dShort(i.dl):'Convites','open:invites']));
  const nl=S.leads.filter(l=>l.st==='novo');if(nl.length&&S.apps.mail)pend.push(['blue',nl.length+' contato'+(nl.length>1?'s':'')+' esperando e-mail',esc([...new Set(nl.map(l=>l.city))].slice(0,4).join(', '))+(nl.length>4?'…':''),'open:mail']);
  allCT().filter(c=>S.known[c.id]&&(S.unread[c.id]||0)>0).slice(0,3).forEach(c=>{const th=S.th[c.id]||[],m=th[th.length-1];pend.push(['ok',esc(c.n)+(c.id==='iago'?' mandou mensagem':''),m?esc(m.t.slice(0,60)):'Mensagem nova','openchat:'+c.id])});
+ if(S.label&&S.lab){const la=S.lab.req.filter(r=>(r.st==='adj'||r.st==='no')&&r.ans>(S.lab.seen||0)).length,lt=labTodo().length;if(la)pend.push(['gold','Gravadora respondeu',la+' pedido'+(la>1?'s':'')+' com condição ou recusa','open:label']);else if(lt)pend.push(['blue',lt+' item'+(lt>1?'s':'')+' sem aprovação da gravadora','Envie para a Nova Records','open:label'])}
  if(S.tprop)pend.push(['gold','Proposta: turnê de '+S.tprop.dn+' datas · '+esc(REG[S.tprop.reg].n),esc(S.tprop.n)+' · responder até '+dShort(S.tprop.dl),'tprop:open']);
  if(S.tour&&S.tour.st==='plan'){const T=S.tour,miss=((T.concept||{}).items||[]).filter(x=>conceptSt(x.k)[1]==='sem preço').length;if(miss)pend.push(['gold',esc(T.name)+': '+miss+' ideia'+(miss>1?'s':'')+' sem preço','Estreia em '+(T.start-S.D)+' dias','open:tour'])}
  const pill=(t,v,c)=>`<span class="ppill ${c}">${t} ${v}</span>`;
@@ -1097,15 +1120,16 @@ function conceptSt(k){const T=S.tour,ord=T.orders.some(o=>o.items.some(i=>i.k===
 /* telas */
 function tourView(){const T=S.tour;if(!T)return '<p class="hint">Nenhuma turnê ainda.</p>';
  if(ui.tsub&&ui.tsub.startsWith('chat:'))return tChat(ui.tsub.slice(5));
+ if(ui.tsub&&ui.tsub.startsWith('q:'))return tQChat(ui.tsub.slice(2));
  if(ui.tsub&&ui.tsub.startsWith('crew:')){const [,k,i]=ui.tsub.split(':');return tCrewChat(k,+i)}
- const tab=ui.ttab||'visao',body=tab==='datas'?tDates():tab==='forn'?tVendors():tab==='orc'?tBudget():tOverview();
- return `<nav class="ttabs">${[['visao','Visão','home'],['datas','Datas','calendar'],['forn','Fornecedores','users'],['orc','Orçamento','wallet']].map(x=>`<button class="press${tab===x[0]?' on':''}" data-x="tt:${x[0]}">${ic(x[2])}<span>${x[1]}</span></button>`).join('')}</nav>${body}`}
+ const tab=ui.ttab||'visao',body=tab==='eq'?tTeam():tab==='datas'?tDates():tab==='forn'?tVendors():tab==='orc'?tBudget():tOverview();
+ return `<nav class="ttabs">${[['visao','Visão','home'],['datas','Datas','calendar'],['forn','Fornecedores','users'],['eq','Equipe','msg'],['orc','Orçamento','wallet']].map(x=>`<button class="press${tab===x[0]?' on':''}" data-x="tt:${x[0]}">${ic(x[2])}<span>${x[1]}</span></button>`).join('')}</nav>${body}`}
 function tOverview(){const T=S.tour,by=tCommitted(),com=Object.values(by).reduce((a,b)=>a+b,0),regs=new Set(T.dates.map(d=>d.reg)),est=T.dates.filter(d=>d.type==='estadio').length,left=T.start-S.D;
  return `<div class="thead"><div class="mtop"><span>Turnê · ${T.st==='plan'?'em planejamento':T.st==='run'?'na estrada':'encerrada'}</span><span>${left>0?'Estreia em '+left+' dias':T.st==='done'?'Concluída':'Em andamento'}</span></div><h1 class="tname">${esc(T.name)}</h1><p class="msub">${T.dates.length} datas · ${regs.size} ${regs.size>1?'regiões':'região'} · ${est?'arenas e '+est+' estádios':'arenas'}</p>
  <div class="tbud"><span>Orçamento comprometido</span><b>${T$(com)} de ${T$(T.budget)}</b></div><div class="tbar">${Object.keys(TCAT).map(k=>by[k]?`<i style="width:${Math.min(100,by[k]/T.budget*100)}%;background:${TCOL[k]}"></i>`:'').join('')}</div>
  <div class="tleg">${Object.keys(TCAT).filter(k=>by[k]).map(k=>`<span><i style="background:${TCOL[k]}"></i>${TCAT[k]}</span>`).join('')||'<span>Nada fechado ainda</span>'}</div>${com>T.budget?`<p class="pink" style="font-size:13px;margin:6px 0 0">Estourou em ${T$(com-T.budget)}</p>`:''}</div>
  <h3 class="tsec">Conceito do Iago</h3><div class="tconc">${T.concept.q?`<p>"${esc(T.concept.q)}"</p>`:'<p class="hint">O Iago está pensando no conceito…</p>'}${T.concept.items.map(i=>{const s=conceptSt(i.k);return `<span class="tchip ${s[0]}" title="${esc(i.idea)}">${esc(TITEM[i.k].n)} · ${s[1]}</span>`}).join('')}</div>
- <h3 class="tsec">Equipe da turnê</h3><div class="tcrew">${T.crew.map(c=>{const r=TROLES.find(x=>x.k===c.k);return c.st==='contratado'?`<div class="trow"><span class="mav sm">${ini(c.n)}</span><p><b>${esc(c.n)}</b> · ${r.n.toLowerCase()}<br><small>${esc(c.cv)} · ${T$(c.sal)}/mês</small></p><em class="okc">Contratado(a)</em></div>`
+ <h3 class="tsec">Equipe da turnê</h3><div class="tcrew">${T.crew.map(c=>{const r=TROLES.find(x=>x.k===c.k);return c.st==='contratado'?`<button class="trow press" data-x="tq:${c.k}"><span class="mav sm">${ini(c.n)}</span><p><b>${esc(c.n)}</b> · ${r.n.toLowerCase()}<br><small>${esc(c.cv)} · ${T$(c.sal)}/mês</small></p><em class="okc">Conversar</em></button>`
   :`<button class="trow press" data-x="tcrew:${c.k}"><span class="mav sm dash"></span><p><b>${r.n}</b><br><small>Vaga aberta · 3 indicações</small></p><em>Abrir</em></button>`}).join('')}</div>`}
 function tDates(){const T=S.tour;return `<h3 class="tsec" style="margin-top:6px">Datas</h3><div class="tdates">${T.dates.map((d,i)=>`<div class="trow"><span class="tdn">${i+1}</span><p><b>${esc(d.city)}</b> · ${d.type==='estadio'?'estádio':'arena'} · ${num(d.cap)} lugares<br><small>${dShort(d.D)} · ingresso R$ ${d.price}${d.res?' · '+esc(d.res):''}</small></p>${d.done?'<em class="okc">Feito</em>':d.D-S.D<=7&&d.D>=S.D?'<em class="pink">Em breve</em>':''}</div>`).join('')}</div>`}
 function vStatus(v){const T=S.tour;if(T.orders.some(o=>o.v===v.id))return ['ok','Fechado'];if(T.quotes.some(q=>q.v===v.id))return ['gold','Orçou'];if((T.chats[v.id]||[]).length)return ['blue','Negociando'];return ['mut','Sem contato']}
@@ -1124,7 +1148,7 @@ async function tSend(vid){
  const v=TVEND.find(x=>x.id===vid),T=S.tour,msg=($('tmsg').value||'').trim();if(!msg)return;
  const th=(T.chats[vid]=T.chats[vid]||[]);th.push({f:'m',t:msg.slice(0,400)});ui.tbusy=vid;render();
  const vs=(T.vst[vid]=T.vst[vid]||{rel:0,pat:70});
- const p=`${WORLD}\n\nVocê é ${v.who}, comercial da ${v.n} (${v.city}). Personalidade: ${v.p}. Idioma: ${v.lang==='inglês'?'responda em inglês':'português do Brasil'}.\nVocê vende SÓ: ${v.of.map(k=>k+'='+TITEM[k].n).join(', ')}.${v.pkg?` Dá ${Math.round(v.pkg*100)}% de desconto em pacote com 3 itens ou mais.`:''} Prazo de entrega: ${v.lead} dias. Pode ceder no máximo ${v.hag}% na barganha.\nCliente: Anthony, empresário do Iago, turnê "${T.name}" com ${T.dates.length} datas, estreia em ${T.start-S.D} dias. Relação com vocês: ${vs.rel}.\nConversa:\n${th.filter(m=>!m.q).slice(-10).map(m=>(m.f==='m'?'Anthony: ':v.who+': ')+m.t).join('\n')}\n\nResponda no papel (1 a 3 frases). Se o Anthony pedir algo que você não faz, diga e indique outro tipo de fornecedor. Se houver itens para orçar, liste-os em quote_items (só itens que você vende). concession_pct = quanto você cede pela barganha dele (0 a ${v.hag}); pressa ou grosseria reduzem, boa negociação aumenta.\nResponda SOMENTE com JSON: {"reply":"texto","quote_items":[{"k":"chave","qty":1}],"concession_pct":0,"rel":0}\nrel: -10..10 (como a relação mudou).`;
+ const p=`${WORLD}\n\nVocê é ${v.who}, comercial da ${v.n} (${v.city}). Personalidade: ${v.p}. Idioma: ${v.lang==='inglês'?'responda em inglês':'português do Brasil'}.\nVocê vende SÓ: ${v.of.map(k=>k+'='+TITEM[k].n).join(', ')}.${v.pkg?` Dá ${Math.round(v.pkg*100)}% de desconto em pacote com 3 itens ou mais.`:''} Prazo de entrega: ${v.lead} dias. Pode ceder no máximo ${v.hag}% na barganha.\nCliente: Anthony, empresário do Iago, turnê "${T.name}" com ${T.dates.length} datas, estreia em ${T.start-S.D} dias. Relação com vocês: ${vs.rel}.${tPlanKnown()?' Plano de produção da equipe (use para quantidades): '+tPlanKnown()+'.':''}\nConversa:\n${th.filter(m=>!m.q).slice(-10).map(m=>(m.f==='m'?'Anthony: ':v.who+': ')+m.t).join('\n')}\n\nResponda no papel (1 a 3 frases). Se o Anthony pedir algo que você não faz, diga e indique outro tipo de fornecedor. Se houver itens para orçar, liste-os em quote_items (só itens que você vende). concession_pct = quanto você cede pela barganha dele (0 a ${v.hag}); pressa ou grosseria reduzem, boa negociação aumenta.\nResponda SOMENTE com JSON: {"reply":"texto","quote_items":[{"k":"chave","qty":1}],"concession_pct":0,"rel":0}\nrel: -10..10 (como a relação mudou).`;
  let o=null;try{o=await AI.json(p,{modelTier:'quick',cache:false})}catch(e){o=null}
  ui.tbusy=null;
  if(!o||typeof o.reply!=='string'){th.push({f:'t',t:'(sem sinal, manda de novo)'});render();return}
@@ -1221,9 +1245,44 @@ function tourAct(k,a,b){
  if(k==='tt'){ui.ttab=a;ui.tsub=null;$('body').scrollTop=0}else if(k==='tcat')ui.tcat=a;else if(k==='tcat2')ui.tcat2=a;
  else if(k==='tchat'){ui.tsub='chat:'+a}else if(k==='tback')ui.tsub=null;else if(k==='tsend')return tSend(a);else if(k==='tsave')return tSave(+a);
  else if(k==='tcc'){$('sheet').classList.remove('on');ui.tsub='crew:'+a+':'+b;tCrewOpen(a,+b)}else if(k==='tcsend')return tCrewSend(a,+b);else if(k==='tprop')return tPropAct(a);
+ else if(k==='tq'){ui.tsub='q:'+a}else if(k==='tqs')return tQSend(a);else if(k==='tqa')return tQSend(a,TQASK[a][+b]);
  else if(k==='tclose')return tClose(a,b);else if(k==='tcrew')return tCrew(a);else if(k==='thire')return tHire(a,b);else if(k==='tnew'){ui.tn=null;return tourNew()}else if(k==='tn')return tnAct(a,b);
- render();if(k==='tchat'||k==='tcc')$('body').scrollTop=1e6}
+ render();if(k==='tchat'||k==='tcc'||k==='tq')$('body').scrollTop=1e6}
 function tourCard(){if(S.tprop){const p=S.tprop;return `<button class="vcard press" data-x="tprop:open"><p class="vk pink">Proposta de turnê · responder até ${dShort(p.dl)}</p><b>${esc(p.n)}, ${esc(p.co)}</b><small>${p.dn} datas · ${esc(REG[p.reg].n)} · garantia de ${T$(p.guar)}</small></button>`}if((S.tour&&S.tour.st!=='done')||S.phase<2)return '';return `<button class="vcard press" data-x="tnew"><p class="vk gold">Ideia</p><b>Montar uma turnê</b><small>Datas, conceito do Iago, equipe, fornecedores e orçamento</small></button>`}
+/* conversa com a equipe contratada: números de produção (bailarinos, telão, estrutura, pessoas, transporte) */
+const TQK={coreo:['danc'],palco:['led','carr','tpal'],tec:['tsom'],dir:['pess','transp']};
+const TQL={danc:'Bailarinos',led:'Telão de LED',carr:'Carretas de estrutura',tpal:'Técnicos de palco e montagem',tsom:'Técnicos de som',pess:'Pessoas na estrada',transp:'Transporte'};
+const TQASK={coreo:['Quantos bailarinos você precisa?','Quanto tempo de ensaio?','O que a coreografia pede do palco?'],palco:['Quanto de telão precisa?','Que estrutura usa pro conceito do Iago?','Quantas carretas e quantos técnicos?'],tec:['Quantos técnicos de som viajam?','O que precisa de equipamento?','Estádio muda alguma coisa no som?'],dir:['Quantas pessoas viajam no total?','Fretar ônibus ou avião?','Qual o maior risco da logística?']};
+function tSpec(){const T=S.tour,ks=T.concept.items.map(i=>i.k),big=T.dates.some(d=>d.type==='estadio'),regs=[...new Set(T.dates.map(d=>d.reg))];
+ const danc=6+(big?4:0)+(ks.includes('elev')||ks.includes('chuva')?2:0)+(S.fans>2e7?2:0),band=5+(big?2:0);
+ const led=Math.round(((ks.includes('painel')?220:90)+(ks.includes('ledagua')?140:0))*(big?1.5:1));
+ const carr=4+ks.length*2+(big?4:0),tpal=16+ks.length*4+(big?10:0),tsom=6+(big?4:0)+(ks.includes('inear')?1:0);
+ const pess=danc+band+tpal+tsom+14,far=regs.some(r=>r!=='br'&&r!=='latam')||regs.length>2;
+ const bus=Math.ceil(pess/40),seats=Math.ceil(pess/10)*10+10;
+ const transp=far?`avião fretado de ${seats} lugares entre continentes + ${bus} ônibus em cada região; estrutura em ${carr} carretas e frete marítimo/aéreo`:`${bus} ônibus de 40 lugares + ${carr} carretas; avião só para o Iago e a banda nas distâncias longas`;
+ return {danc,band,led,carr,tpal,tsom,pess,transp,big,far,bus,seats,regs}}
+function tSpecTxt(k,s){return k==='danc'?s.danc+' bailarinos':k==='led'?s.led+' m²':k==='carr'?s.carr+' carretas':k==='tpal'?s.tpal+' pessoas':k==='tsom'?s.tsom+' técnicos':k==='pess'?s.pess+' pessoas ('+s.band+' músicos)':s.transp}
+function tPlanKnown(){const T=S.tour,s=tSpec(),K=T.pknown||{};return Object.keys(TQL).filter(k=>K[k]).map(k=>TQL[k]+': '+tSpecTxt(k,s)).join('; ')}
+function tTeam(){const T=S.tour,s=tSpec(),K=T.pknown||{};
+ const who=k=>{const c=T.crew.find(x=>x.k===Object.keys(TQK).find(r=>TQK[r].includes(k)));return c};
+ return `<h3 class="tsec" style="margin-top:6px">Plano de produção</h3><div class="tq">${Object.keys(TQL).map(k=>{const c=who(k),r=TROLES.find(x=>x.k===c.k);return `<div class="mrow"><span>${TQL[k]}</span>${K[k]?`<b>${esc(tSpecTxt(k,s))}</b>`:`<small class="mut">pergunte ${c.st==='contratado'?'a '+esc(c.n.split(' ')[0]):'ao/à '+r.n.toLowerCase()}</small>`}</div>`}).join('')}
+ <small>Com os números na mão, os fornecedores orçam a quantidade certa de ônibus, voos e estrutura.</small></div>
+ <h3 class="tsec">Conversar com a equipe</h3><div class="tcrew">${T.crew.map(c=>{const r=TROLES.find(x=>x.k===c.k),th=(T.qchat||{})[c.k]||[];return c.st==='contratado'?`<button class="trow press" data-x="tq:${c.k}"><span class="mav sm">${ini(c.n)}</span><p><b>${esc(c.n)}</b> · ${r.n.toLowerCase()}<br><small>${th.length?esc(th[th.length-1].t.slice(0,60)):'Pergunte ' +TQK[c.k].map(k=>TQL[k].toLowerCase()).join(', ')}</small></p><em>Chat</em></button>`
+  :`<button class="trow press" data-x="tcrew:${c.k}"><span class="mav sm dash"></span><p><b>${r.n}</b><br><small>Contrate para conversar sobre ${TQK[c.k].map(k=>TQL[k].toLowerCase()).join(', ')}</small></p><em>Contratar</em></button>`}).join('')}</div>`}
+function tQChat(k){const T=S.tour,c=T.crew.find(x=>x.k===k),r=TROLES.find(x=>x.k===k),th=(T.qchat||{})[k]||[],busy=ui.tbusy==='q'+k;
+ return `<div class="tch"><span class="mav">${ini(c.n)}</span><div><b>${esc(c.n)} · ${esc(r.n)}</b><small>${esc(c.pers||'')} · equipe da ${esc(T.name)}</small></div></div>
+ <div class="thread">${th.map(m=>`<div class="bub ${m.f==='m'?'me':'them'}">${esc(m.t)}</div>`).join('')||`<p class="hint">Pergunte o que ${esc(c.n.split(' ')[0])} precisa para fazer o conceito do Iago virar show.</p>`}${busy?'<div class="typing"><i></i><i></i><i></i></div>':''}</div>
+ <div class="chips" style="margin:8px 0">${TQASK[k].map((q,i)=>`<button class="press" data-x="tqa:${k}:${i}" ${busy?'disabled':''}>${esc(q)}</button>`).join('')}</div>
+ <div class="tcomp"><textarea id="tmsg" rows="2" maxlength="400" placeholder="Sua mensagem" aria-label="Mensagem" ${busy?'disabled':''}></textarea><div class="mbtns"><button class="btn press" data-x="tqs:${k}" ${busy?'disabled':''}>Enviar</button><button class="btn g press" data-x="tback">Voltar</button></div></div>`}
+async function tQSend(k,txt){const T=S.tour,c=T.crew.find(x=>x.k===k),r=TROLES.find(x=>x.k===k);if(!c||c.st!=='contratado')return;
+ const msg=(txt||($('tmsg')||{}).value||'').trim();if(!msg||ui.tbusy)return;T.qchat=T.qchat||{};const th=(T.qchat[k]=T.qchat[k]||[]);th.push({f:'m',t:msg.slice(0,400)});
+ ui.tbusy='q'+k;render();$('body').scrollTop=1e6;const s=tSpec();
+ const facts={coreo:`${s.danc} bailarinos (${s.big?'tem estádio, precisa de corpo de baile maior':'arenas'}), 5 semanas de ensaio antes da estreia`,palco:`${s.led} m² de LED, ${s.carr} carretas de estrutura, ${s.tpal} técnicos de palco e montagem, estrutura de ${s.big?'estádio (palco 60 m de boca, torres de 24 m)':'arena (palco 40 m de boca, grid suspenso)'}`,tec:`${s.tsom} técnicos de som, sistema line array${s.big?' com torres de delay no estádio':''}, ${s.band+1} mixes de in-ear`,dir:`${s.pess} pessoas na estrada (${s.danc} bailarinos, ${s.band} músicos, ${s.tpal} palco, ${s.tsom} som, 14 de produção/segurança/figurino/staff), transporte: ${s.transp}`}[k];
+ const p=`${WORLD}\n\nVocê é ${c.n}, ${r.n.toLowerCase()} da turnê "${T.name}" do Iago (${T.dates.length} datas em ${s.regs.map(x=>REG[x].n).join(', ')}, estreia em ${T.start-S.D} dias). Personalidade: ${c.pers||'profissional'}.\nConceito do Iago: "${T.concept.q}" Ideias: ${T.concept.items.map(i=>TITEM[i.k].n+' ('+i.idea+')').join('; ')||'ainda sem ideias'}.\nSEUS NÚMEROS (use exatamente estes, são a necessidade real): ${facts}.\n${tPlanKnown()?'O Anthony já sabe: '+tPlanKnown()+'.':''}\nConversa:\n${th.slice(-10).map(m=>(m.f==='m'?'Anthony: ':c.n+': ')+m.t).join('\n')}\n\nResponda no papel, como colega de equipe no chat, 1 a 4 frases, português do Brasil, com os números concretos quando ele perguntar. Se ele perguntar algo fora da sua área, diga quem da equipe sabe.\nResponda SOMENTE com JSON: {"reply":"texto"}`;
+ let o=null;if(AI){try{o=await AI.json(p,{modelTier:'quick',cache:false})}catch(e){o=null}}
+ ui.tbusy=null;th.push({f:'t',t:o&&typeof o.reply==='string'?o.reply.slice(0,600):`Pelo conceito do Iago: ${facts}.`});if(th.length>40)th.splice(0,th.length-40);
+ T.pknown=T.pknown||{};let nw=0;TQK[k].forEach(x=>{if(!T.pknown[x]){T.pknown[x]=1;nw++}});if(nw)toast('Plano de produção atualizado',TQK[k].map(x=>TQL[x]).join(', '),'users');
+ save();render();$('body').scrollTop=1e6}
 
 /*@end:turne.js*/
 /*@mod:saves.js*/
@@ -1286,6 +1345,175 @@ async function pushAct(a){if(ui.pushBusy||!pushOk())return;ui.pushBusy=1;render(
  ui.pushBusy=0;render()}
 
 /*@end:saves.js*/
+/*@mod:gravadora.js*/
+/* ---------- Gravadora: aprovações e certificados ---------- */
+// Com contrato na Nova Records, singles, feats e repertório de álbum passam pela aprovação do selo
+// (Carol, A&R). Ela responde em alguns dias: aprova, aprova com condição ou recusa. Aprovado gera
+// um certificado com código, que o Anthony envia ao parceiro do feat, à distribuidora, à imprensa...
+// Feat só grava depois que o parceiro recebe o certificado. Lançar sem aprovação quebra o contrato.
+function labS(){if(!S.lab)S.lab={req:[],seen:0};return S.lab}
+const LABK={song:'Single',feat:'Feat',album:'Repertório'};
+function labFind(k,ref){return labS().req.filter(r=>r.k===k&&r.ref===ref&&r.st!=='old').pop()}
+function labTrackOk(t){if(!S.label||!t||t.out)return true;const i=S.tracks.indexOf(t);if(t.ap==='ok')return true;if(t.deal&&S.deals.some(d=>d.id===t.deal&&d.ap==='ok')){t.ap='ok';return true}const r=labFind('song',i);return !!(r&&r.st==='ok')}
+function labDealOk(d){if(!S.label||!d)return true;const r=labFind('feat',d.id);return !!(r&&r.st==='ok')||d.ap==='ok'}
+function labFee(){return Math.round(cl(S.fans*0.02,3000,400000)/500)*500}
+function labCode(r){return 'NR-'+(2025+Math.floor(S.D/365))+'-'+String(r.id).padStart(4,'0')}
+function labTitle(r){if(r.k==='song')return (S.tracks[r.ref]||{}).t||r.tt;if(r.k==='feat'){const d=S.deals.find(x=>x.id===r.ref);return d?d.t:r.tt}return r.tt}
+function labPartner(r){if(r.k!=='feat')return null;const d=S.deals.find(x=>x.id===r.ref);return d?ctById(d.cid):null}
+// O que ainda precisa ir para a gravadora
+function labTodo(){if(!S.label)return[];const L=[];
+ S.deals.filter(d=>d.k==='feat'&&d.st==='open'&&!labDealOk(d)).forEach(d=>{const r=labFind('feat',d.id);if(!r)L.push({k:'feat',ref:d.id,t:d.t,r})});
+ S.tracks.forEach((t,i)=>{if(t.out||labTrackOk(t))return;const r=labFind('song',i);if(!r)L.push({k:'song',ref:i,t:t.t,r})});
+ return L}
+function labBadge(){const L=labS();return labTodo().filter(x=>!x.r).length+L.req.filter(r=>r.ans>(L.seen||0)).length}
+function labSend(k,ref,quiet){
+ if(!S.label)return;const L=labS();const old=labFind(k,ref);if(old&&(old.st==='pend'||old.st==='ok'))return old;if(old)old.st='old';
+ let tt='',n=0;
+ if(k==='song'){const t=S.tracks[ref];if(!t||t.out)return;tt=t.t}
+ else if(k==='feat'){const d=S.deals.find(x=>x.id===ref);if(!d)return;tt=d.t}
+ else if(k==='album'){const lo=S.tracks.filter(t=>!t.alb&&!t.out&&!labTrackOk(t));n=lo.length;if(!n)return;tt='Repertório do próximo disco ('+n+' faixas)'}
+ const r={id:S.uid++,k,ref,tt,D:S.D,due:S.D+2+Math.floor(Math.random()*3),st:'pend',hist:[]};
+ if(k==='album')r.tr=S.tracks.map((t,i)=>[t,i]).filter(([t])=>!t.alb&&!t.out&&!labTrackOk(t)).map(([,i])=>i);
+ L.req.push(r);if(L.req.length>80)L.req.splice(0,L.req.length-80);
+ S.known.carol=1;S.rel.carol=Math.max(S.rel.carol||0,30);
+ r.hist.push({f:'m',t:`Enviado para aprovação: ${tt}`,D:S.D});
+ if(!quiet){toast('Enviado para a Nova Records',`Carol responde em até ${r.due-S.D} dias`,'disc','open:label');save();render()}
+ return r;
+}
+const LAB_OK={song:['Ouvi com o time. Aprovado, pode lançar. Certificado anexo.','Passou no comitê sem ressalva. Tá liberado, segue o certificado.','Aprovado. O pessoal de playlist já gostou. Certificado no app.'],
+ feat:['Feat aprovado pelo jurídico. Manda o certificado para o parceiro antes de gravar.','Liberado. O selo do parceiro também precisa ver o certificado, envia pra ele.','Aprovado. Só não gravem antes do parceiro receber o certificado, tá?'],
+ album:['Repertório aprovado. Pode montar o disco quando quiser.','O comitê aprovou o repertório inteiro. Certificado anexo.']};
+const LAB_NO={song:t=>[`Não aprovei "${t.t}". A nota interna ficou em ${t.Q}, abaixo do padrão do selo para single.`,`O comitê segurou "${t.t}". Achamos que não é o single certo agora.`],
+ feat:c=>[`Não deu. O jurídico vetou o feat com ${c?c.n:'esse artista'}: o comitê acha que não soma para o momento do Iago.`,`O feat com ${c?c.n:'esse artista'} não passou. Disseram que não tem números que justifiquem a faixa.`],
+ album:()=>['O repertório não passou inteiro. Volta com faixas mais fortes.']};
+function labDecide(r){
+ const carol=S.rel.carol||30,hy=S.hype||0;let sc;
+ if(r.k==='song'){const t=S.tracks[r.ref];if(!t||t.out){r.st='old';return}sc=t.Q+carol/8+hy/12-25+rnd(-12,12)}
+ else if(r.k==='feat'){const c=labPartner(r);if(!c){r.st='old';return}sc=45+({star:35,cat:35,tv:15,pro:5,gen:-5}[c.k]||0)+carol/4+hy/10-(S.fans>1e6&&c.k!=='star'&&c.k!=='cat'?12:0)+rnd(-15,15)}
+ else{const tr=(r.tr||[]).map(i=>S.tracks[i]).filter(Boolean);const q=tr.length?tr.reduce((a,t)=>a+t.Q,0)/tr.length:50;sc=q+carol/8+hy/12-20+rnd(-10,10)}
+ const c=labPartner(r);let msg;
+ if(sc>=55){labApprove(r);msg=pick(LAB_OK[r.k])}
+ else if(sc>=38){r.st='adj';const f=labFee();
+  r.cond=pick(r.k==='feat'?[{t:`Pagar a liberação do selo de ${c?c.n:'parceiro'}`,cost:f},{t:'Segurar 10 dias para o jurídico fechar o contrato de cessão',wait:10},{t:'Dividir a verba de divulgação com o parceiro',cost:Math.round(f*0.6/500)*500}]
+   :r.k==='song'?[{t:'Refazer a mix com o engenheiro do selo (qualidade +4)',cost:f,q:4},{t:'Segurar 10 dias para encaixar no calendário do selo',wait:10},{t:'Lançar junto com um clipe',cost:Math.round(f*1.5/500)*500}]
+   :[{t:'Masterizar o disco no estúdio do selo (qualidade +3)',cost:f*2,q:3},{t:'Segurar 14 dias para o plano de marketing',wait:14}]);
+  msg=`Quase lá. Aprovo se ${r.cond.t.charAt(0).toLowerCase()+r.cond.t.slice(1)}${r.cond.cost?' ('+money(r.cond.cost)+')':''}.`}
+ else{r.st='no';msg=pick(r.k==='song'?LAB_NO.song(S.tracks[r.ref]):r.k==='feat'?LAB_NO.feat(c):LAB_NO.album())}
+ r.msg=msg;r.ans=S.D;r.hist.push({f:'c',t:msg,D:S.D});
+ inbound('carol',msg);
+ note(`Nova Records: ${{ok:'aprovado',adj:'aprovado com condição',no:'recusado'}[r.st]} · ${labTitle(r)}`,'label',r.st==='ok'?'Certificado '+r.cert.code:r.st==='adj'?r.cond.t:'Você pode contestar');
+ toast(`Gravadora: ${{ok:'aprovado!',adj:'aprovado com condição',no:'recusado'}[r.st]}`,labTitle(r),'disc','open:label');
+}
+function labApprove(r,cond){
+ r.st='ok';r.cert={code:labCode(r),D:S.D,cond:cond||''};r.sent=r.sent||[];
+ if(r.k==='song'){const t=S.tracks[r.ref];if(t)t.ap='ok'}
+ if(r.k==='feat'){const d=S.deals.find(x=>x.id===r.ref);if(d)d.ap='ok'}
+ if(r.k==='album')(r.tr||[]).forEach(i=>{const t=S.tracks[i];if(t&&!t.out)t.ap='ok'});
+}
+function labDay(){if(!S.label||!S.lab)return;
+ S.lab.req.forEach(r=>{if(r.st==='pend'&&S.D>=r.due){if(r.waitOk){labApprove(r,r.cond&&r.cond.t);r.ans=S.D;const m=`Prazo cumprido: "${labTitle(r)}" está aprovado. Certificado ${r.cert.code} no app.`;r.hist.push({f:'c',t:m,D:S.D});inbound('carol',m);toast('Gravadora: aprovado!',labTitle(r),'disc','open:label')}else labDecide(r)}})}
+// Botões do app
+function labAct(a,b){const L=labS(),r=L.req.find(x=>x.id===+b);
+ if(a==='send')return labSend(b.split('.')[0],+b.split('.')[1]);
+ if(a==='all'){labTodo().forEach(x=>labSend(x.k,x.ref,1));toast('Tudo enviado para a Nova Records','A Carol responde em poucos dias','disc');save();return render()}
+ if(a==='alb'){$('sheet').classList.remove('on');labSend('album',0);return}
+ if(a==='push'&&r){if(r.pushed){toast('Você já cobrou','A Carol pediu um pouco de paciência','disc');return}r.pushed=1;r.due=Math.max(S.D+1,r.due-1);S.rel.carol=cl((S.rel.carol||0)-1);inbound('carol','Tô vendo, Anthony. Amanhã te respondo.');toast('Cobrou a Carol','Resposta mais rápida','disc');save();return render()}
+ if(a==='cond'&&r&&r.st==='adj'){const c=r.cond;if(c.cost&&S.money<c.cost){toast('Dinheiro insuficiente',`Precisa de ${money(c.cost)}`,'wallet');return}
+  if(c.cost)earn('outros',-c.cost);
+  if(c.q){const ts=r.k==='song'?[S.tracks[r.ref]]:(r.tr||[]).map(i=>S.tracks[i]);ts.forEach(t=>{if(t&&!t.out)t.Q=cl(t.Q+c.q,1,100)})}
+  if(c.wait){r.st='pend';r.due=S.D+c.wait;r.waitOk=1;r.hist.push({f:'m',t:'Aceitou: '+c.t,D:S.D});toast('Condição aceita',`Aprovação em ${c.wait} dias`,'disc');save();return render()}
+  labApprove(r,c.t);r.hist.push({f:'m',t:'Aceitou: '+c.t,D:S.D});S.rel.carol=cl((S.rel.carol||0)+2);
+  toast('Aprovado!',`Certificado ${r.cert.code}`,'disc');save();return render()}
+ if(a==='appeal'&&r)return labAppealSheet(r);
+ if(a==='appgo'&&r)return labAppeal(r);
+ if(a==='cert'&&r)return labCertSheet(r);
+ if(a==='to'&&r)return labSendCert(r,String(arguments[2]||''));
+}
+// Contestar: o Anthony escreve o argumento e a IA (no papel da Carol e do comitê) decide.
+function labAppealSheet(r){
+ $('sbox').innerHTML=`<div class="grab"></div><div class="who">Nova Records · contestação</div><h2>${esc(labTitle(r))}</h2><p>Resposta da Carol: <i>${esc(r.msg||'')}</i></p><p>Escreva seus argumentos para o comitê. Números, estratégia, o parceiro, o momento do Iago. Você só pode contestar uma vez.</p><textarea class="field" id="labarg" rows="5" maxlength="600" placeholder="Ex.: o Kaique é a cara de Marabá, a faixa conversa com o público do Norte, e eu banco o clipe..."></textarea><div class="ch"><button class="btn press" data-x="lab:appgo:${r.id}">Enviar ao comitê</button><button class="btn g press" data-x="close">Cancelar</button></div>`;
+ sheetCb=null;$('sheet').classList.add('on');
+}
+async function labAppeal(r){
+ const el=$('labarg'),arg=(el&&el.value||'').trim();if(arg.length<15){toast('Escreva um argumento','Pelo menos uma frase','disc');el&&el.focus();return}
+ if(r.appeal)return;r.appeal=1;r.hist.push({f:'m',t:arg,D:S.D});$('sheet').classList.remove('on');toast('Contestação enviada','O comitê está lendo…','disc');
+ const c=labPartner(r),t=r.k==='song'?S.tracks[r.ref]:null;
+ const p=`${WORLD}${dynCtx()}\n\n${ctx()}\n\nVocê é CAROL TEIXEIRA, A&R da Nova Records, falando pelo comitê da gravadora. O selo ${r.st==='adj'?'aprovou com a condição: '+r.cond.t:'recusou'} este pedido: ${LABK[r.k]} "${labTitle(r)}"${t?' (qualidade interna '+t.Q+'/100)':''}${c?' com '+c.n+' ('+c.r+')':''}.\nMotivo dado: ${r.msg}\nARGUMENTO DO ANTHONY: ${arg}\n\nAvalie o argumento com realismo (números do Iago, estratégia, reputação do parceiro). Argumento fraco ou vago não convence.\nResponda SOMENTE com JSON: {"approved":true,"reply":"resposta curta da Carol no WhatsApp, 1 a 2 frases"}`;
+ let o=null;try{o=await AI.json(p,{modelTier:'quick',cache:false})}catch(e){o=null}
+ if(!o||typeof o.approved!=='boolean'){const ch=Math.min(0.75,0.2+arg.length/900+(S.rel.carol||30)/400+(/número|stream|fã|público|clipe|banco|pago|estratégia|mercado/i.test(arg)?0.12:0));o={approved:Math.random()<ch,reply:''}}
+ const ok=o.approved,msg=String(o.reply||'').slice(0,300)||(ok?'Você me convenceu, e o comitê também. Aprovado, certificado no app.':'Li tudo, levei de novo ao comitê. A decisão continua a mesma.');
+ if(ok){labApprove(r,'Aprovado após contestação');S.rel.carol=cl((S.rel.carol||0)+3)}else S.rel.carol=cl((S.rel.carol||0)-2);
+ r.msg=msg;r.ans=S.D;r.hist.push({f:'c',t:msg,D:S.D});inbound('carol',msg);
+ toast(ok?'Contestação aceita!':'Contestação negada',labTitle(r),'disc','open:label');save();render();
+}
+// Certificado
+function labDests(r){const D=[],c=labPartner(r);
+ if(c)D.push(['p:'+c.id,c.n,'Parceiro do feat · libera a gravação']);
+ if(r.k!=='feat')D.push(['dist','Distribuidora digital','Pitch para playlists · estreia mais forte']);
+ D.push(['iago','Iago','Ele adora ver o selo aprovando']);
+ if(S.known.kaique&&(!c||c.id!=='kaique'))D.push(['p:kaique','DJ Kaique','Produtor · fica sabendo da faixa']);
+ if(S.team.advogado)D.push(['adv','Advogado','Arquiva no contrato · protege em disputa']);
+ D.push(['press','Imprensa (Portal Pop)','Anúncio oficial · hype']);
+ return D}
+function labCertSheet(r){const c=labPartner(r),t=r.k==='song'?S.tracks[r.ref]:null,sent=r.sent||[];
+ const who=r.k==='feat'&&c?'Iago & '+c.n:'Iago';
+ $('sbox').innerHTML=`<div class="grab"></div><div class="cert"><div class="ch1"><span>${ic('disc')}</span><b>NOVA RECORDS</b><small>Certificado de aprovação</small></div>
+ <dl><dt>Obra</dt><dd>${esc(labTitle(r))}</dd><dt>Tipo</dt><dd>${r.k==='feat'?'Participação especial (feat)':r.k==='album'?'Repertório de disco':'Single'}</dd><dt>Intérpretes</dt><dd>${esc(who)}</dd>${t?`<dt>Qualidade</dt><dd>${t.Q}/100</dd>`:''}${r.k==='album'?`<dt>Faixas</dt><dd>${(r.tr||[]).map(i=>esc((S.tracks[i]||{}).t||'')).join(' · ')}</dd>`:''}<dt>Emitido</dt><dd>${dShort(r.cert.D)}</dd>${r.cert.cond?`<dt>Condição</dt><dd>${esc(r.cert.cond)}</dd>`:''}<dt>Código</dt><dd class="code">${r.cert.code}</dd></dl>
+ <div class="sig"><i>Carol Teixeira</i><small>A&R · Nova Records</small></div></div>
+ <div class="sec" style="font-size:13px;margin:12px 0 6px">Enviar certificado para</div><div class="list">${labDests(r).map(([k,n,d])=>{const on=sent.includes(k);return `<div class="row"><div class="tx"><b>${esc(n)}</b><small>${on?'Enviado ✓':esc(d)}</small></div><button class="btn${on?' g':''} press" data-x="lab:to:${r.id}:${k}" ${on?'disabled':''}>${on?'Enviado':'Enviar'}</button></div>`}).join('')}</div>
+ <div class="ch"><button class="btn g press" data-x="close">Fechar</button></div>`;
+ sheetCb=null;$('sheet').classList.add('on');
+}
+function labSendCert(r,k){r.sent=r.sent||[];if(r.sent.includes(k))return;r.sent.push(k);const tt=labTitle(r);
+ if(k.startsWith('p:')){const id=k.slice(2),c=ctById(id);if(c){S.known[id]=1;S.rel[id]=cl((S.rel[id]||0)+4);inbound(id,pick(r.k==='feat'&&labPartner(r)&&labPartner(r).id===id?['Recebi o certificado! Agora é oficial, bora pro estúdio','Certificado na mão. Meu pessoal liberou, bora gravar','Aprovação recebida 🙌 marca o estúdio']:['Vi o certificado, parabéns pela faixa!','Aprovado no selo, hein. Bora!']));if(r.k==='feat'&&labPartner(r)&&labPartner(r).id===id)r.ready=1}}
+ if(k==='dist'){if(r.k==='song'){const t=S.tracks[r.ref];if(t&&!t.out)t.teased=1}else (r.tr||[]).forEach(i=>{const t=S.tracks[i];if(t&&!t.out)t.teased=1})}
+ if(k==='iago'){S.mood=cl(S.mood+3);S.bond=cl(S.bond+1);inbound('iago',pick(['mano, a gravadora aprovou?? égua, tô feliz demais','certificado oficial kkkk vou printar e mandar pra mãe','APROVADO. bora lançar logo']))}
+ if(k==='adv'){r.safe=1}
+ if(k==='press'){S.hype=cl(S.hype+5);S.feed.unshift({D:S.D,a:'Portal Pop',h:'@portalpop',t:`Vem aí: Nova Records confirma "${tt}" do Iago`,l:Math.round(S.fans*0.04)+30})}
+ toast('Certificado enviado',(labDests(r).find(x=>x[0]===k)||[0,''])[1],'send');save();labCertSheet(r);renderHome();
+}
+// Trava no lançamento e na gravação. Retorna true quando o jogo deve parar e mostrar a folha.
+function labGate(kind,x){if(!S.label)return false;
+ if(kind==='song'){const t=S.tracks[x];if(!t||t.out||labTrackOk(t))return false;return labGateSheet('song',x,t.t)}
+ if(kind==='feat'){const d=S.deals.find(y=>y.id===x);if(!d)return false;
+  if(!labDealOk(d))return labGateSheet('feat',x,d.t);
+  const r=labFind('feat',x);if(r&&!r.ready&&!d.ap2){const c=ctById(d.cid);sheet({who:'Nova Records',t:'Falta o certificado',x:`O selo aprovou, mas ${c?c.n:'o parceiro'} só entra no estúdio depois de receber o certificado de aprovação.`,ch:[{l:'Abrir o certificado',f:()=>setTimeout(()=>labCertSheet(r),30)},{l:'Depois',f:()=>{}}]});return true}
+  return false}
+ if(kind==='album'){const lo=S.tracks.filter(t=>!t.alb&&!t.out&&!labTrackOk(t));if(!lo.length)return false;const r=labS().req.find(q=>q.k==='album'&&q.st==='pend');
+  sheet({who:'Nova Records',t:'Repertório sem aprovação',x:`${lo.length} faixa${lo.length>1?'s':''} ainda não ${lo.length>1?'foram aprovadas':'foi aprovada'} pelo selo: ${lo.slice(0,5).map(t=>'"'+esc(t.t)+'"').join(', ')}${lo.length>5?'…':''}.${r?' O repertório já está com a Carol.':''}`,ch:[...(r?[]:[{l:'Enviar o repertório para aprovação',f:()=>setTimeout(()=>labSend('album',0),30)}]),{l:'Lançar sem aprovação',f:()=>{labBreach(lo.map(t=>t.t).join(', '));lo.forEach(t=>t.ap='ok');setTimeout(()=>albumSheet(x),30)}},{l:'Cancelar',f:()=>{}}]});return true}
+ return false}
+function labGateSheet(k,ref,tt){const r=labFind(k,ref);
+ const st=!r?'Ainda não foi enviado para a gravadora.':r.st==='pend'?`Está com a Carol, resposta em ${Math.max(1,r.due-S.D)} dia${r.due-S.D>1?'s':''}.`:r.st==='adj'?`Aprovado com condição: ${r.cond.t}.`:'A gravadora recusou.';
+ const ch=[];
+ if(!r||r.st==='no')ch.push({l:'Enviar para aprovação',f:()=>setTimeout(()=>labSend(k,ref),30)});
+ if(r&&r.st==='pend'&&!r.pushed)ch.push({l:'Cobrar a Carol',f:()=>labAct('push',String(r.id))});
+ if(r&&(r.st==='adj'||r.st==='no'))ch.push({l:'Ver no app Gravadora',f:()=>{ui.app='label';render()}});
+ if(k==='song')ch.push({l:'Lançar sem aprovação',f:()=>{const t=S.tracks[ref];labBreach(tt);if(t){t.ap='ok';setTimeout(()=>releaseIdx(ref),30)}}});
+ else ch.push({l:'Gravar sem aprovação',f:()=>{const d=S.deals.find(y=>y.id===ref);labBreach(tt);if(d){d.ap='ok';d.ap2=1;setTimeout(()=>recordFeat(ref),30)}}});
+ ch.push({l:'Cancelar',f:()=>{}});
+ sheet({who:'Nova Records',t:k==='feat'?'Feat precisa de aprovação':'Single precisa de aprovação',x:`Pelo contrato, a Nova Records aprova ${k==='feat'?'feats':'lançamentos'} antes. "${esc(tt)}": ${st} Fazer sem aprovação é quebra de contrato: multa, a Carol fica furiosa e pode virar crise.`,ch});
+ return true}
+function labBreach(tt){const fine=Math.round(cl(S.fans*0.5,20000,8e6)/1000)*1000;earn('outros',-fine);S.rel.carol=cl((S.rel.carol||0)-20);S.rep=cl(S.rep-4);
+ moodlet('Quebra de contrato com a gravadora',-6);note('Quebra de contrato com a Nova Records','label',`Multa de ${money(fine)} · "${tt}"`);
+ S.known.carol=1;inbound('carol',pick([`Anthony, você passou por cima do contrato com "${tt}". A multa já foi descontada. Não faz isso de novo.`,`Sério? "${tt}" sem aprovação? O jurídico já aplicou a multa. Tô decepcionada.`]));
+ if(!S.crisis&&Math.random()<0.35)setTimeout(()=>crisisNew(`A Nova Records se revoltou porque o Anthony fez "${tt}" sem aprovação do selo, quebrando o contrato`),400)}
+// Tela do app
+function labView(){const L=labS(),todo=labTodo(),R=L.req.filter(r=>r.st!=='old').slice().reverse();L.seen=S.D;
+ const pend=R.filter(r=>r.st==='pend'),ans=R.filter(r=>r.st==='adj'||r.st==='no'),ok=R.filter(r=>r.st==='ok');
+ const row=(r,act,sub)=>`<div class="row"><div class="av" style="background:${r.st==='ok'?'var(--ok)':r.st==='no'?'var(--pink)':r.st==='adj'?'var(--gold)':'var(--s3)'};color:#111">${ic(r.k==='feat'?'mic':'disc')}</div><div class="tx"><b>${esc(labTitle(r))}</b><small>${LABK[r.k]} · ${sub}</small></div>${act}</div>`;
+ const loose=S.tracks.filter(t=>!t.alb&&!t.out&&!labTrackOk(t)).length,albP=pend.some(r=>r.k==='album');
+ return `<div class="card lab"><div style="display:flex;align-items:center;gap:12px"><div class="av" style="background:#38b6ff">C</div><div class="tx" style="flex:1"><b>Nova Records</b><small style="color:var(--mut);display:block">Contrato ativo · streams ×2 · Iago com 35% dos royalties · Carol Teixeira, A&R · confiança ${Math.round(S.rel.carol||0)}</small></div><button class="btn g press" data-x="openchat:carol">Chat</button></div>
+ <p class="hint" style="margin:10px 0 0">Pelo contrato, a gravadora aprova singles, feats e o repertório dos discos. Aprovado gera um certificado: envie ao parceiro do feat (ele só grava com o certificado), à distribuidora e a quem mais precisar.</p></div>
+ <div class="qs"><div class="q"><small>Para enviar</small><b>${todo.length}</b></div><div class="q"><small>Em análise</small><b>${pend.length}</b></div><div class="q"><small>Certificados</small><b>${ok.length}</b></div></div>
+ <div class="sec">Para enviar</div>${todo.length?`<div class="list">${todo.map(x=>`<div class="row"><div class="av" style="background:var(--s3)">${ic(x.k==='feat'?'mic':'disc')}</div><div class="tx"><b>${esc(x.t)}</b><small>${LABK[x.k]}${x.k==='song'?' · qualidade '+((S.tracks[x.ref]||{}).Q??'?'):''}${x.r&&x.r.st==='no'?' · recusado antes':''}</small></div><button class="btn press" data-x="lab:send:${x.k}.${x.ref}">Enviar</button></div>`).join('')}</div>${todo.length>1?`<button class="btn g press" style="width:100%;margin-top:8px" data-x="lab:all">Enviar tudo de uma vez</button>`:''}`:'<p class="hint">Nada esperando aprovação. Grave músicas ou combine feats nas conversas.</p>'}
+ ${loose>=3&&!albP?`<div class="card" style="display:flex;align-items:center;gap:12px;margin-top:8px"><div class="tx" style="flex:1"><b>Aprovar repertório de disco</b><small style="color:var(--mut);display:block">${loose} faixas soltas sem aprovação, num pedido só</small></div><button class="btn g press" data-x="lab:alb:0">Enviar</button></div>`:''}
+ ${pend.length?`<div class="sec">Em análise</div><div class="list">${pend.map(r=>row(r,r.pushed?'':`<button class="btn g press" data-x="lab:push:${r.id}">Cobrar</button>`,r.waitOk?`aprovação garantida em ${Math.max(1,r.due-S.D)} dia${r.due-S.D>1?'s':''}`:`enviado ${dShort(r.D)} · resposta em até ${Math.max(1,r.due-S.D)} dia${r.due-S.D>1?'s':''}`)).join('')}</div>`:''}
+ ${ans.length?`<div class="sec">Respostas da gravadora</div><div class="list">${ans.map(r=>`<div class="lres ${r.st}"><div class="lh"><b>${esc(labTitle(r))}</b><span>${r.st==='adj'?'Aprovado com condição':'Recusado'}${r.appeal?' · contestado':''}</span></div><p>“${esc(r.msg||'')}”</p><div class="bt2">${r.st==='adj'?`<button class="btn press" data-x="lab:cond:${r.id}" ${r.cond.cost&&S.money<r.cond.cost?'disabled':''}>Aceitar${r.cond.cost?' · '+money(r.cond.cost):''}</button>`:''}${r.appeal?'':`<button class="btn g press" data-x="lab:appeal:${r.id}">Contestar</button>`}${r.st==='no'?`<button class="btn g press" data-x="lab:send:${r.k}.${r.ref}">Reenviar</button>`:''}</div></div>`).join('')}</div>`:''}
+ ${ok.length?`<div class="sec">Certificados de aprovação</div><div class="list">${ok.slice(0,30).map(r=>{const c=labPartner(r),need=r.k==='feat'&&c&&!r.ready&&(S.deals.find(d=>d.id===r.ref)||{}).st==='open';return row(r,`<button class="btn${need?'':' g'} press" data-x="lab:cert:${r.id}">${need?'Enviar':'Ver'}</button>`,`${r.cert.code} · ${need?'<b class="neg">falta enviar para '+esc(c.n)+'</b>':(r.sent||[]).length?'enviado para '+(r.sent||[]).length:'ainda não enviado'}`)}).join('')}</div>`:''}`}
+function labTag(t,i){if(!S.label||t.out)return '';if(labTrackOk(t))return ' · <span class="pos">aprovada</span>';const r=labFind('song',i);return r&&r.st==='pend'?' · aguardando gravadora':r&&r.st==='adj'?' · gravadora pediu ajuste':r&&r.st==='no'?' · <span class="neg">recusada</span>':' · falta aprovar'}
+function labTagD(d){if(!S.label)return '';if(labDealOk(d)){const r=labFind('feat',d.id);return r&&!r.ready&&!d.ap2?' · aprovado, envie o certificado':' · aprovado'}const r=labFind('feat',d.id);return r&&r.st==='pend'?' · aguardando gravadora':' · falta aprovação da gravadora'}
+
+/*@end:gravadora.js*/
 /* ---------- CONTA (save na nuvem, servidor próprio) ---------- */
 let ACC=null;
 const CLOUD={set:d=>fetch('/api/save?slot='+SLOT,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(d),keepalive:d.json.length<60000}).then(r=>{if(!r.ok)throw new Error('save '+r.status)})};
@@ -1374,7 +1602,7 @@ function doAct(id,msgs){
   if(S.fans>=5e6){const fixed=ph.cap*ph.price*0.12;if(Math.random()<0.06+(S.hype<50?0.1:0)+(S.mood<40?0.06:0)){const occ=rnd(0.3,0.6);pub=Math.round(pub*occ);rev*=occ;moodlet(`${ph.venue} pela metade`,-8,-1,2);note(`${ph.venue} pela metade`,'bank',`Prejuízo: ${money(fixed-rev)}`);S.rep=cl(S.rep-2)}rev-=fixed}
   earn('shows',rev);const f=addF((pub*0.25*(0.5+S.stage/100)+1)*mm());S.rep=cl(S.rep+0.3);S.stage=cl(S.stage+0.5);msgs.push(`${ph.venue}: ${num(pub)} pessoas, +${num(f)} fãs`)}
  if(id==='rec'||id==='recp'){const s=S.songs.shift();const prod=(id==='recp'||S.team.prod)?55:20;const Q=quality(s.c,prod);S.tracks.push({t:s.t,Q,out:false,s:0,tot:0,g:s.g,lyr:s.lyr,au:s.au,lang:s.lang,lid:s.id});msgs.push(`Gravada: ${s.t} (qualidade ${Q})`)}
- if(id==='rel')release(S.tracks.find(t=>!t.out),msgs);
+ if(id==='rel'){const t=S.tracks.find(t=>!t.out&&labTrackOk(t));if(t)release(t,msgs);else{const u=S.tracks.findIndex(t=>!t.out);if(u>=0){if(!labFind('song',u))labSend('song',u,1);msgs.push('Single segurado: esperando aprovação da Nova Records')}}}
  if(id==='bico')earn('bico',300);
  if(id==='bro'){S.bond=cl(S.bond+8);S.mood=cl(S.mood+6)}
  if(id==='ingles'){enGain(3+Math.random()*1.5);if(Math.random()<0.15)inbound('iago',pick(['the book is on the table kkkk tô brincando, aprendi coisa difícil hoje','a teacher mel disse que minha pronúncia melhorou!','mano, entendi uma música inteira em inglês sem legenda']))}
@@ -1419,7 +1647,7 @@ function day(auto,live){
  if(!stop&&Math.random()<0.02){const ev=pickEvent();if(ev){sheet(ev);stop=true}}
  if(!stop&&catTick())stop=true;
  if(wd===6&&weekEnd())stop=true;
- if(iaDay())stop=true;if(crDay())stop=true;memoDay();if(tourDay())stop=true;
+ if(iaDay())stop=true;if(crDay())stop=true;memoDay();labDay();if(tourDay())stop=true;
  S.D++;
  if(ending())stop=true;
  return stop;
@@ -2042,6 +2270,7 @@ function newDeal(k,cid,o={}){
 function featFee(c){return c.fee!=null?c.fee:Math.round(Math.max(500,Math.min(S.fans*0.3,200000)))}
 function recordFeat(id){
  const d=S.deals.find(x=>x.id===id);if(!d||d.st!=='open')return;const c=ctById(d.cid);
+ if(labGate('feat',id))return;
  if(S.money<d.fee){toast('Dinheiro insuficiente',`Precisa de ${money(d.fee)}`,'wallet');return}
  if(S.energy<15){toast('Iago sem energia','Descanse antes de gravar','zap');return}
  S.money-=d.fee;S.L.outros=(S.L.outros||0)-d.fee;S.energy-=15;
@@ -2061,6 +2290,7 @@ function recSong(i,tier){
 }
 function releaseIdx(i){
  const t=S.tracks[i];if(!t||t.out)return;
+ if(labGate('song',i))return;
  if(S.energy<5){toast('Iago sem energia','Descanse antes do lançamento','zap');return}
  S.energy-=5;release(t,null);
  toast('Lançado!',`"${t.t}" · ${num(t.s)} streams na estreia`,'disc','open:charts');achCheck();save();render();
@@ -2677,6 +2907,7 @@ const badgeFor=id=>{
  if(id==='invites')return S.inv.length;
  if(id==='feed')return Math.min(99,S.feed.filter(p=>p.id>(S.fseen||0)&&p.k!=='iago').length);
  if(id==='mail')return S.mail.filter(m=>!m.r).length;
+ if(id==='label')return labBadge();
  if(id==='deals')return S.deals.filter(d=>d.st==='open'||d.st==='rec'||(d.st==='sched'&&d.D-S.D<=2)).length;
  if(id==='iago')return S.mood<35?1:0;
  return 0};
@@ -2729,9 +2960,9 @@ T.studio=()=>{const loose=S.tracks.filter(t=>!t.alb);
  <div class="card" style="display:flex;align-items:center;gap:12px"><div class="tx" style="flex:1"><b>Lançar um álbum</b><small style="color:var(--mut);display:block">Junta até 12 faixas fora de álbum (precisa de 6) · R$ 5.000</small></div><button class="btn press" data-x="album" ${loose.length<6||S.money<5000?'disabled':''}>${loose.length}/6</button></div>
  ${featRows()}
  <div class="sec">Composições prontas (${S.songs.length})</div><div class="list">${S.songs.map((s,i)=>`<div class="row"><div class="av" style="background:var(--s3)">${ic('mic')}</div><div class="tx"><b>${esc(s.t)}</b><small>${s.au?'Letra de Anthony · ':''}${esc(s.g||'Pop')}${s.tema&&s.tema!=='Autoral'?' · '+esc(s.tema):''}${s.lang==='en'?' · em inglês':''} · composição ${Math.round(s.c)}${S.trend&&s.g===S.trend.g?' · em alta':''}</small></div><div class="bt2">${s.lyr?`<button class="btn g press" data-x="lyrs:${i}">Letra</button>`:''}<button class="btn press" data-x="recsheet:${i}" ${S.money<300?'disabled':''}>Gravar</button></div></div>`).join('')||'<p class="hint">Nenhuma. Marque Compor na Agenda.</p>'}</div>
- <div class="sec">Faixas</div><div class="list">${S.tracks.map((t,i)=>[t,i]).reverse().slice(0,40).map(([t,i])=>`<div class="row"><div class="av" style="background:${t.out?'var(--ok)':'var(--s3)'};color:#111">${t.Q}</div><div class="tx"><b>${esc(t.t)}</b><small>${t.g?esc(t.g)+' · ':''}${t.alb?esc(t.alb)+' · ':''}${t.out?`${num(t.tot)} streams · ${t.s>0?num(t.s)+'/sem':'fora das paradas'}`:'Gravada, ainda não lançada'}</small></div>${t.out?`<div class="bt2">${t.lyr?`<button class="btn g press" data-x="lyrt:${i}">Letra</button>`:''}<button class="btn g press" data-x="versheet:${i}">Versões</button><button class="btn g press" data-x="sendsong:${i}" aria-label="Enviar">${ic('send')}</button></div>`:`<button class="btn press" data-x="rel:${i}">Lançar</button>`}</div>`).join('')||'<p class="hint">Nenhuma faixa gravada.</p>'}</div>`};
+ <div class="sec">Faixas</div><div class="list">${S.tracks.map((t,i)=>[t,i]).reverse().slice(0,40).map(([t,i])=>`<div class="row"><div class="av" style="background:${t.out?'var(--ok)':'var(--s3)'};color:#111">${t.Q}</div><div class="tx"><b>${esc(t.t)}</b><small>${t.g?esc(t.g)+' · ':''}${t.alb?esc(t.alb)+' · ':''}${t.out?`${num(t.tot)} streams · ${t.s>0?num(t.s)+'/sem':'fora das paradas'}`:'Gravada, ainda não lançada'+labTag(t,i)}</small></div>${t.out?`<div class="bt2">${t.lyr?`<button class="btn g press" data-x="lyrt:${i}">Letra</button>`:''}<button class="btn g press" data-x="versheet:${i}">Versões</button><button class="btn g press" data-x="sendsong:${i}" aria-label="Enviar">${ic('send')}</button></div>`:`<button class="btn press" data-x="rel:${i}">Lançar</button>`}</div>`).join('')||'<p class="hint">Nenhuma faixa gravada.</p>'}</div>`};
 function featRows(){const F=S.deals.filter(d=>d.k==='feat'&&(d.st==='open'||d.st==='rec'));if(!F.length)return '';
- return `<div class="sec">Feats combinados</div><div class="list">${F.map(d=>{const c=ctById(d.cid);if(d.st==='open')return `<div class="row"><div class="av" style="background:${c.c}">${esc(c.n[0])}</div><div class="tx"><b>${esc(d.t)}</b><small>Combinado · ${d.fee?'cachê '+money(d.fee):'sem cachê'} · expira em ${Math.max(0,d.exp-S.D)} dias</small></div><button class="btn press" data-x="recfeat:${d.id}" ${S.money<d.fee?'disabled':''}>Gravar</button></div>`;
+ return `<div class="sec">Feats combinados</div><div class="list">${F.map(d=>{const c=ctById(d.cid);if(d.st==='open')return `<div class="row"><div class="av" style="background:${c.c}">${esc(c.n[0])}</div><div class="tx"><b>${esc(d.t)}</b><small>Combinado · ${d.fee?'cachê '+money(d.fee):'sem cachê'} · expira em ${Math.max(0,d.exp-S.D)} dias${labTagD(d)}</small></div><button class="btn press" data-x="recfeat:${d.id}" ${S.money<d.fee?'disabled':''}>Gravar</button></div>`;
   const i=S.tracks.findIndex(t=>t.deal===d.id);return `<div class="row"><div class="av" style="background:${c.c}">${esc(c.n[0])}</div><div class="tx"><b>${esc(S.tracks[i]?.t||d.t)}</b><small>Gravado · qualidade ${S.tracks[i]?.Q??'?'}</small></div><button class="btn ok press" data-x="rel:${i}">Lançar</button></div>`}).join('')}</div>`}
 T.bank=()=>{const L=S.L,lab={shows:'Shows',streams:'Streams',bico:'Bicos',etoile:'Étoile',patrimonio:'Patrimônio',outros:'Outros',equipe:'Equipe',vida:'Custo de vida'};const last=S.tracks.filter(t=>t.out&&t.s>0).pop();
  return `<div class="card"><small style="color:var(--mut)">Saldo</small><h2 style="font-size:34px" class="${S.money<0?'neg':''}">${money(S.money)}</h2><small style="color:var(--mut)">Abaixo de −R$ 5.000 é falência</small></div>
@@ -2795,7 +3026,7 @@ T.team=()=>`<p class="hint">Custo semanal, descontado todo domingo.</p><div clas
 T.charts=()=>{const row=(x,i)=>`<div class="rank ${x.me?'me':''}"><b>${i+1}</b><div><strong style="font-weight:600">${esc(x.t)}</strong><small>${esc(x.a)}</small></div><small>${num(x.s)}/sem</small></div>`;
  const nat=chartList(false),g=S.fans>=1e6?chartList(true):null,mi=nat.findIndex(x=>x.me);
  return `<p class="hint">Streams por semana. Músicas do Iago em destaque.</p><div class="sec">Top 10 Brasil</div>${nat.slice(0,10).map(row).join('')}${mi>=10?`<p class="hint" style="margin-top:8px">Melhor posição do Iago agora: #${mi+1}</p>`:''}${g?`<div class="sec">Top 10 Global</div>${g.slice(0,10).map(row).join('')}`:''}`};
-T.label=()=>S.label?`<div class="card"><h3 style="font-size:20px">Nova Records</h3><p class="hint" style="margin:6px 0 0">Contrato ativo. Streams ×2, o Iago fica com 35% dos royalties. Fale com a Carol em Mensagens para pedir divulgação.</p></div>`:`<div class="card"><h3 style="font-size:20px">Nenhum contrato</h3><p class="hint" style="margin:6px 0 10px">Independente: 100% dos royalties, sem empurrão da gravadora.</p><button class="btn press" data-x="labelask">Ver proposta da Nova Records</button></div>`;
+T.label=()=>S.label?labView():`<div class="card"><h3 style="font-size:20px">Nenhum contrato</h3><p class="hint" style="margin:6px 0 10px">Independente: 100% dos royalties, sem empurrão da gravadora.</p><button class="btn press" data-x="labelask">Ver proposta da Nova Records</button></div>`;
 function albumSheet(kind){ui.alk=kind==='ep'?'ep':'album';
  $('sbox').innerHTML=`<div class="grab"></div><div class="who">Estúdio</div><h2>Nome do ${ui.alk==='ep'?'EP':'álbum'}</h2><p>Escolha uma ideia ou escreva o seu.</p><div class="chips">${ALBUM_IDEAS.filter(n=>!S.albums.some(a=>a.n===n)).map(n=>`<button class="press" data-x="aname:${esc(n)}">${esc(n)}</button>`).join('')}</div><input class="field" id="albname" maxlength="40" placeholder="Nome do álbum" aria-label="Nome do álbum"><div class="ch"><button class="btn press" data-x="albgo">Lançar ${ui.alk==='ep'?'EP':'álbum'}</button><button class="btn g press" data-x="close">Cancelar</button></div>`;
  sheetCb=null;$('sheet').classList.add('on');
@@ -2859,7 +3090,7 @@ document.addEventListener('click',e=>{
   if(a==='ads'){S.money-=600;S.hype=cl(S.hype+15);const f=addF(S.fans*0.03+40*(1+S.hype/50));toast('Anúncio no ar',`+${num(f)} fãs`,'trend')}
   if(a==='clip'){const t=S.tracks.filter(t=>t.out&&t.s>0).pop();S.money-=8000;t.s=Math.round(t.s*1.6);S.hype=cl(S.hype+25);toast('Videoclipe lançado',t.t,'disc')}
   achCheck();save();return render()}
- if(k==='album')return albumSheet();
+ if(k==='album'){if(labGate('album','album'))return;return albumSheet()}
  if(k==='book'){ui.book={step:0};return bookSheet()}
  if(k==='prosp'){ui.pr={sec:'any',reg:'any'};return prospSheet()}
  if(k==='pr'){if(a==='go')return prospect(ui.pr.sec,ui.pr.reg);ui.pr[a]=c;return prospSheet()}
@@ -2877,9 +3108,10 @@ document.addEventListener('click',e=>{
  if(k==='ia')return iaAct(a);
  if(k==='cr')return crAct(a);
  if(k==='slot')return slotAct(a,c);
+ if(k==='lab')return labAct(a,c,b.dataset.x.split(':').slice(3).join(':'));
  if(k==='push')return pushAct(a);
  if(k==='tab')return tabAct(a);
- if(['tt','tcat','tcat2','tchat','tback','tsend','tsave','tclose','tcrew','thire','tnew','tn','tcc','tcsend','tprop'].includes(k))return tourAct(k,a,c);
+ if(['tt','tcat','tcat2','tchat','tback','tsend','tsave','tclose','tcrew','thire','tnew','tn','tcc','tcsend','tprop','tq','tqs','tqa'].includes(k))return tourAct(k,a,c);
  if(k==='city'){ui.city=ui.city===a?null:a;return render()}
  if(k==='cityact')return cityAct(a);
  if(k==='sexp')return exportSave();
@@ -2907,7 +3139,7 @@ document.addEventListener('click',e=>{
  if(k==='cp'){if(a==='go')return composeGo();ui.comp[a]=b.dataset.x.split(':').slice(2).join(':');return composeSheet()}
  if(k==='versheet')return verSheet(+a);
  if(k==='ver')return makeVersion(+a,c);
- if(k==='ep')return albumSheet('ep');
+ if(k==='ep'){if(labGate('album','ep'))return;return albumSheet('ep')}
  if(k==='rel')return releaseIdx(+a);
  if(k==='dcancel'){const d=S.deals.find(x=>x.id==a);if(d){d.st='cancel';S.rel[d.cid]=cl((S.rel[d.cid]||0)-5);later(d.cid,'Poxa, cancelaram em cima da hora...',0);save();render()}return}
  if(k==='attach')return attachSheet(a);
