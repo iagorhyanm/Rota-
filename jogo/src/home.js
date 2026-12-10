@@ -3,15 +3,25 @@
 // com todos os apps). A barra de tempo continua embaixo.
 const TABS=[{id:'vida',n:'Vida',ic:'calendar'},{id:'mapa',n:'Mapa',ic:'plane'},{id:'studio',n:'Estúdio',ic:'mic',app:1},{id:'msg',n:'Pessoas',ic:'msg',app:1},{id:'mais',n:'Painel',ic:'chart'}];
 function renderHome(){
- const tab=ui.tab||'vida';$('phone').classList.toggle('inapp',!!ui.app);{const dk=document.querySelector('.dock');if(dk)$('phone').style.setProperty('--dk',dk.offsetHeight+'px')}
+ const tab=ui.tab||'vida',cur=ui.app?(TABS.find(t=>t.app&&t.id===ui.app)||{}).id:tab;
  {$('sbDate').textContent=dTxt(S.D);$('sbMoney').textContent=money(S.money);$('sbMoney').className=S.money<0?'neg':'';
   $('home').innerHTML=tab==='mapa'?mapView():tab==='mais'?painelView():vidaView();if(tab==='mapa')geoMount()}
- $('tabs').innerHTML=TABS.map(t=>{const bd=t.app?badgeFor(t.id):0;return `<button class="press${tab===t.id?' on':''}" data-x="tab:${t.id}" ${tab===t.id?'aria-current="page"':''}>${ic(t.ic)}<span>${t.n}</span>${bd?`<i class="badge">${bd>99?'99+':bd}</i>`:''}</button>`}).join('');
+ $('tabs').innerHTML=TABS.map(t=>{const bd=t.app?badgeFor(t.id):0;return `<button class="press${cur===t.id?' on':''}" data-x="tab:${t.id}" ${cur===t.id?'aria-current="page"':''}>${ic(t.ic)}<span>${t.n}</span>${bd?`<i class="badge">${bd>99?'99+':bd}</i>`:''}</button>`}).join('');
+ dockFit();
 }
+// O conteúdo sempre termina acima da barra de baixo (abas + tempo), em qualquer tela.
+function dockFit(){const dk=document.querySelector('.dock');if(dk)$('phone').style.setProperty('--dk',dk.offsetHeight+'px')}
+addEventListener('resize',dockFit);
+// Digitando: a barra de baixo some para o campo de texto ficar visível acima do teclado.
+document.addEventListener('focusin',e=>{if(e.target.matches('input,textarea'))$('phone').classList.add('typing')});
+document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(!a||!a.matches('input,textarea'))$('phone').classList.remove('typing')},60));
+// Arrastar da borda esquerda para a direita volta, como no iPhone.
+{let sx=null,sy=0;document.addEventListener('touchstart',e=>{const t=e.touches[0];sx=ui.app&&t.clientX<28?t.clientX:null;sy=t.clientY},{passive:true});
+ document.addEventListener('touchend',e=>{if(sx===null)return;const t=e.changedTouches[0];if(t.clientX-sx>80&&Math.abs(t.clientY-sy)<60){const b=document.querySelector('[data-x="back"]');if(b)b.click()}sx=null},{passive:true})}
 function tabAct(id){
  const t=TABS.find(x=>x.id===id);if(!t)return;
- if(t.app){if(!S.apps[id]){toast('Ainda bloqueado','Libera com mais fãs','lock');return}ui.app=id;ui.cid=null;$('body').scrollTop=0;return render()}
- ui.tab=id;ui.city=null;$('home').scrollTop=0;render();
+ if(t.app){if(!S.apps[id]){toast('Ainda bloqueado','Libera com mais fãs','lock');return}ui.app=id;ui.cid=null;ui.tsub=null;$('body').scrollTop=0;return render()}
+ ui.app=null;ui.cid=null;ui.tsub=null;ui.tab=id;ui.city=null;$('home').scrollTop=0;render();
 }
 const fanTxt=n=>n>=1e6?(n/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mi':n>=1e3?(n/1e3).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mil':String(Math.round(n));
 function vidaView(){

@@ -2,7 +2,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: "standalone",
-  serverExternalPackages: ["mysql2"],
+  serverExternalPackages: ["mysql2", "web-push"],
   async rewrites() {
     return [{ source: "/", destination: "/index.html" }];
   },

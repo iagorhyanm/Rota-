@@ -49,8 +49,11 @@
 .cl i{width:8px;height:8px;border-radius:50%;flex:none}.cl i.gold{background:var(--gold)}.cl i.blue{background:#8b8cf7}
 .cpanel .mbtns{margin-top:12px}
 .vmsg .mav{color:#fff;font-weight:600}
-.inapp .tabs{display:none}
-.inapp #home{padding-bottom:var(--dk,84px)}
+.phone #body{padding-bottom:calc(var(--dk,140px) + 24px)}
+.phone #home{padding-bottom:calc(var(--dk,140px) + 24px)}
+.typing .dock{display:none}
+.typing #body,.typing #home{padding-bottom:24px}
+#screen{z-index:3}
 .gslot{margin:4px -16px 12px;height:430px;position:relative}
 .gmap{position:absolute;inset:0;background:#0b0a12}
 .gmap .leaflet-control-attribution{background:#0b0a12cc;color:#8a83a3;font:10px Poppins,sans-serif}

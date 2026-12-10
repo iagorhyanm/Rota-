@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Do Quarto ao Mundo</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b0a12">
 <meta name="claude:search" content="Jogo de gerenciamento de carreira musical jogado no celular do empresário: você é Anthony, irmão e empresário de Iago, um cantor pop iniciante. Apps vão sendo liberados com a fama — agenda, mensagens com famosos, convites, restaurantes, paradas de sucesso e gravadora. Cuide do humor, da energia e do dinheiro até o estrelato. Começa em Marabá, no Pará. Rede social viva com posts, comentários e o perfil do Iago, escreva letras, estude inglês, prospecção, viagens, patrimônio, shows em qualquer cidade e imprevistos gerados por IA. Simulador de vida estilo BitLife com tycoon, visual escuro de palco.">
 <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
 <script src="/vendor/leaflet/leaflet.js"></script>
@@ -206,8 +212,11 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .cl i{width:8px;height:8px;border-radius:50%;flex:none}.cl i.gold{background:var(--gold)}.cl i.blue{background:#8b8cf7}
 .cpanel .mbtns{margin-top:12px}
 .vmsg .mav{color:#fff;font-weight:600}
-.inapp .tabs{display:none}
-.inapp #home{padding-bottom:var(--dk,84px)}
+.phone #body{padding-bottom:calc(var(--dk,140px) + 24px)}
+.phone #home{padding-bottom:calc(var(--dk,140px) + 24px)}
+.typing .dock{display:none}
+.typing #body,.typing #home{padding-bottom:24px}
+#screen{z-index:3}
 .gslot{margin:4px -16px 12px;height:430px;position:relative}
 .gmap{position:absolute;inset:0;background:#0b0a12}
 .gmap .leaflet-control-attribution{background:#0b0a12cc;color:#8a83a3;font:10px Poppins,sans-serif}
@@ -857,15 +866,25 @@ function crCard(){const c=S.crisis;if(!c)return '';const left=c.until-S.D;
 // com todos os apps). A barra de tempo continua embaixo.
 const TABS=[{id:'vida',n:'Vida',ic:'calendar'},{id:'mapa',n:'Mapa',ic:'plane'},{id:'studio',n:'Estúdio',ic:'mic',app:1},{id:'msg',n:'Pessoas',ic:'msg',app:1},{id:'mais',n:'Painel',ic:'chart'}];
 function renderHome(){
- const tab=ui.tab||'vida';$('phone').classList.toggle('inapp',!!ui.app);{const dk=document.querySelector('.dock');if(dk)$('phone').style.setProperty('--dk',dk.offsetHeight+'px')}
+ const tab=ui.tab||'vida',cur=ui.app?(TABS.find(t=>t.app&&t.id===ui.app)||{}).id:tab;
  {$('sbDate').textContent=dTxt(S.D);$('sbMoney').textContent=money(S.money);$('sbMoney').className=S.money<0?'neg':'';
   $('home').innerHTML=tab==='mapa'?mapView():tab==='mais'?painelView():vidaView();if(tab==='mapa')geoMount()}
- $('tabs').innerHTML=TABS.map(t=>{const bd=t.app?badgeFor(t.id):0;return `<button class="press${tab===t.id?' on':''}" data-x="tab:${t.id}" ${tab===t.id?'aria-current="page"':''}>${ic(t.ic)}<span>${t.n}</span>${bd?`<i class="badge">${bd>99?'99+':bd}</i>`:''}</button>`}).join('');
+ $('tabs').innerHTML=TABS.map(t=>{const bd=t.app?badgeFor(t.id):0;return `<button class="press${cur===t.id?' on':''}" data-x="tab:${t.id}" ${cur===t.id?'aria-current="page"':''}>${ic(t.ic)}<span>${t.n}</span>${bd?`<i class="badge">${bd>99?'99+':bd}</i>`:''}</button>`}).join('');
+ dockFit();
 }
+// O conteúdo sempre termina acima da barra de baixo (abas + tempo), em qualquer tela.
+function dockFit(){const dk=document.querySelector('.dock');if(dk)$('phone').style.setProperty('--dk',dk.offsetHeight+'px')}
+addEventListener('resize',dockFit);
+// Digitando: a barra de baixo some para o campo de texto ficar visível acima do teclado.
+document.addEventListener('focusin',e=>{if(e.target.matches('input,textarea'))$('phone').classList.add('typing')});
+document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(!a||!a.matches('input,textarea'))$('phone').classList.remove('typing')},60));
+// Arrastar da borda esquerda para a direita volta, como no iPhone.
+{let sx=null,sy=0;document.addEventListener('touchstart',e=>{const t=e.touches[0];sx=ui.app&&t.clientX<28?t.clientX:null;sy=t.clientY},{passive:true});
+ document.addEventListener('touchend',e=>{if(sx===null)return;const t=e.changedTouches[0];if(t.clientX-sx>80&&Math.abs(t.clientY-sy)<60){const b=document.querySelector('[data-x="back"]');if(b)b.click()}sx=null},{passive:true})}
 function tabAct(id){
  const t=TABS.find(x=>x.id===id);if(!t)return;
- if(t.app){if(!S.apps[id]){toast('Ainda bloqueado','Libera com mais fãs','lock');return}ui.app=id;ui.cid=null;$('body').scrollTop=0;return render()}
- ui.tab=id;ui.city=null;$('home').scrollTop=0;render();
+ if(t.app){if(!S.apps[id]){toast('Ainda bloqueado','Libera com mais fãs','lock');return}ui.app=id;ui.cid=null;ui.tsub=null;$('body').scrollTop=0;return render()}
+ ui.app=null;ui.cid=null;ui.tsub=null;ui.tab=id;ui.city=null;$('home').scrollTop=0;render();
 }
 const fanTxt=n=>n>=1e6?(n/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mi':n>=1e3?(n/1e3).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mil':String(Math.round(n));
 function vidaView(){
@@ -1237,6 +1256,29 @@ function memoDay(){
   .then(o=>push(o&&typeof o.summary==='string'&&o.summary.trim()?o.summary:local())).catch(()=>push(local())).finally(()=>{ui.memoBusy=0;save()});
 }
 function memoCtx(){const m=(S.memo||[]).slice(-6);return m.length?`\nMemória da carreira (capítulos anteriores, do mais antigo ao mais recente): ${m.map(x=>`[${dShort(x.D0)} a ${dShort(x.D1)}] ${x.t}`).join(' ')}`:''}
+/* notificações push (opcional, por aparelho, precisa de conta) */
+const pushOk=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+function pushCard(){
+ const on=localStorage.getItem('dq-push')==='1'&&pushOk()&&Notification.permission==='granted';
+ const sub=!pushOk()?'Este navegador não recebe notificações. No iPhone, adicione o jogo à Tela de Início (Compartilhar › Adicionar à Tela de Início) e abra por lá.'
+  :!ACC?'Entre na conta para receber avisos quando o jogo estiver fechado.'
+  :Notification.permission==='denied'?'As notificações estão bloqueadas nas configurações do navegador.'
+  :on?'Ligadas neste aparelho: mensagens, convites, crises e propostas que ficaram esperando.':'Avisa de mensagens, convites, crises e propostas que ficaram esperando quando o jogo estiver fechado.';
+ const btn=!pushOk()||!ACC||Notification.permission==='denied'?'':`<button class="btn ${on?'g ':''}press" data-x="push:${on?'off':'on'}" style="min-width:96px">${ui.pushBusy?'…':on?'Desligar':'Ligar'}</button>`;
+ return `<div class="list" style="margin-bottom:10px"><div class="row"><div class="tx"><b>Notificações</b><small>${sub}</small></div>${btn}</div></div>`}
+async function pushAct(a){if(ui.pushBusy||!pushOk())return;ui.pushBusy=1;render();
+ try{
+  if(a==='on'){const perm=await Notification.requestPermission();if(perm!=='granted')throw new Error('Permissão negada');
+   const reg=await navigator.serviceWorker.register('/push-sw.js',{scope:'/push/'});await navigator.serviceWorker.ready.catch(()=>{});
+   const {key}=await accApi('/api/push');let sub=await reg.pushManager.getSubscription();
+   if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(key)});
+   await accApi('/api/push',{sub:sub.toJSON()});localStorage.setItem('dq-push','1');toast('Notificações ligadas','Você recebe avisos com o jogo fechado','bell')}
+  else{const reg=await navigator.serviceWorker.getRegistration('/push/');const sub=reg&&await reg.pushManager.getSubscription();
+   if(sub){await fetch('/api/push',{method:'DELETE',headers:{'content-type':'application/json'},body:JSON.stringify({sub:sub.toJSON()})}).catch(()=>{});await sub.unsubscribe().catch(()=>{})}
+   localStorage.removeItem('dq-push');toast('Notificações desligadas','','bell')}
+ }catch(e){toast('Não deu para ligar',String(e.message||e).slice(0,60),'bell')}
+ ui.pushBusy=0;render()}
 
 /*@end:saves.js*/
 /* ---------- CONTA (save na nuvem, servidor próprio) ---------- */
@@ -2723,7 +2765,7 @@ T.feed=()=>{S.fseen=S.uid;S.feed.forEach(p=>{if(!p.id)p.id=S.uid++;if(!p.k)p.k=p
  ${TT.length?`<div class="sec" style="font-size:13px;margin:12px 0 6px">Em alta</div><div class="chips trend">${TT.map(([t,v])=>`<span>${esc(t)}<em>${num(v)}</em></span>`).join('')}</div>`:''}
  <div class="chips" style="margin:12px 0">${[['all','Para você'],['iago','Perfil do Iago'],['news','Notícias'],['hater','Críticas']].map(([k,n])=>`<button class="press${tab===k?' on':''}" data-x="ftab:${k}">${n}</button>`).join('')}</div>
  <div class="list">${L.map(p=>postHTML(p)).join('')||'<p class="hint">Nada por aqui ainda.</p>'}</div>`};
-T.settings=()=>`${accCard()}${slotsCard()}<div class="card"><b>Seu save · espaço ${SLOT}</b><small style="color:var(--mut);display:block">${dTxt(S.D)} · ${num(S.fans)} fãs · ${money(S.money)} · ${S.albums.length} álbuns · ${S.grammys} Grammys</small></div>
+T.settings=()=>`${accCard()}${pushCard()}${slotsCard()}<div class="card"><b>Seu save · espaço ${SLOT}</b><small style="color:var(--mut);display:block">${dTxt(S.D)} · ${num(S.fans)} fãs · ${money(S.money)} · ${S.albums.length} álbuns · ${S.grammys} Grammys</small></div>
  <div class="list" style="margin-top:10px"><button class="row press" data-x="sexp"><div class="tx"><b>Exportar save</b><small>Copia o progresso inteiro (código JSON) para levar a outro aparelho ou ao sistema novo</small></div></button>
  <button class="row press" data-x="simp"><div class="tx"><b>Importar save</b><small>Cola um save exportado e continua de onde parou</small></div></button>
  <button class="row press" data-x="sreset"><div class="tx"><b>Recomeçar do zero</b><small>Apaga o progresso deste aparelho e da nuvem</small></div></button></div>
@@ -2825,6 +2867,7 @@ document.addEventListener('click',e=>{
  if(k==='ia')return iaAct(a);
  if(k==='cr')return crAct(a);
  if(k==='slot')return slotAct(a,c);
+ if(k==='push')return pushAct(a);
  if(k==='tab')return tabAct(a);
  if(['tt','tcat','tcat2','tchat','tback','tsend','tsave','tclose','tcrew','thire','tnew','tn','tcc','tcsend','tprop'].includes(k))return tourAct(k,a,c);
  if(k==='city'){ui.city=ui.city===a?null:a;return render()}

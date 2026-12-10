@@ -32,3 +32,26 @@ function memoDay(){
   .then(o=>push(o&&typeof o.summary==='string'&&o.summary.trim()?o.summary:local())).catch(()=>push(local())).finally(()=>{ui.memoBusy=0;save()});
 }
 function memoCtx(){const m=(S.memo||[]).slice(-6);return m.length?`\nMemória da carreira (capítulos anteriores, do mais antigo ao mais recente): ${m.map(x=>`[${dShort(x.D0)} a ${dShort(x.D1)}] ${x.t}`).join(' ')}`:''}
+/* notificações push (opcional, por aparelho, precisa de conta) */
+const pushOk=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+function pushCard(){
+ const on=localStorage.getItem('dq-push')==='1'&&pushOk()&&Notification.permission==='granted';
+ const sub=!pushOk()?'Este navegador não recebe notificações. No iPhone, adicione o jogo à Tela de Início (Compartilhar › Adicionar à Tela de Início) e abra por lá.'
+  :!ACC?'Entre na conta para receber avisos quando o jogo estiver fechado.'
+  :Notification.permission==='denied'?'As notificações estão bloqueadas nas configurações do navegador.'
+  :on?'Ligadas neste aparelho: mensagens, convites, crises e propostas que ficaram esperando.':'Avisa de mensagens, convites, crises e propostas que ficaram esperando quando o jogo estiver fechado.';
+ const btn=!pushOk()||!ACC||Notification.permission==='denied'?'':`<button class="btn ${on?'g ':''}press" data-x="push:${on?'off':'on'}" style="min-width:96px">${ui.pushBusy?'…':on?'Desligar':'Ligar'}</button>`;
+ return `<div class="list" style="margin-bottom:10px"><div class="row"><div class="tx"><b>Notificações</b><small>${sub}</small></div>${btn}</div></div>`}
+async function pushAct(a){if(ui.pushBusy||!pushOk())return;ui.pushBusy=1;render();
+ try{
+  if(a==='on'){const perm=await Notification.requestPermission();if(perm!=='granted')throw new Error('Permissão negada');
+   const reg=await navigator.serviceWorker.register('/push-sw.js',{scope:'/push/'});await navigator.serviceWorker.ready.catch(()=>{});
+   const {key}=await accApi('/api/push');let sub=await reg.pushManager.getSubscription();
+   if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(key)});
+   await accApi('/api/push',{sub:sub.toJSON()});localStorage.setItem('dq-push','1');toast('Notificações ligadas','Você recebe avisos com o jogo fechado','bell')}
+  else{const reg=await navigator.serviceWorker.getRegistration('/push/');const sub=reg&&await reg.pushManager.getSubscription();
+   if(sub){await fetch('/api/push',{method:'DELETE',headers:{'content-type':'application/json'},body:JSON.stringify({sub:sub.toJSON()})}).catch(()=>{});await sub.unsubscribe().catch(()=>{})}
+   localStorage.removeItem('dq-push');toast('Notificações desligadas','','bell')}
+ }catch(e){toast('Não deu para ligar',String(e.message||e).slice(0,60),'bell')}
+ ui.pushBusy=0;render()}

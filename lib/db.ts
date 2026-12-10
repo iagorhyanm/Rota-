@@ -55,6 +55,19 @@ const TABLES = [
      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
      PRIMARY KEY (user_id, slot)
    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+  `CREATE TABLE IF NOT EXISTS dq_kv (
+     k VARCHAR(64) PRIMARY KEY,
+     v TEXT NOT NULL
+   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+  `CREATE TABLE IF NOT EXISTS dq_push (
+     id CHAR(64) PRIMARY KEY,
+     user_id CHAR(24) NOT NULL,
+     sub TEXT NOT NULL,
+     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+     last_sent BIGINT NOT NULL DEFAULT 0,
+     last_save BIGINT NOT NULL DEFAULT 0,
+     INDEX (user_id)
+   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
 ];
 
 function migrate(): Promise<void> {
