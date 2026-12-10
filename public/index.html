@@ -87,6 +87,48 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .ml{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:8px 0;border-bottom:1px solid var(--s2)}
 .ml:last-child{border:0}
 </style>
+<style>/*@mod:reuniao.css*/
+.meet{position:absolute;inset:0;z-index:6;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);transform:translateY(100%);transition:transform .38s var(--ease);visibility:hidden}
+.meet.on{transform:none;visibility:visible}
+.meet header{padding:18px 18px 12px;border-bottom:1px solid var(--s2)}
+.mtop{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--mut)}
+.mlive,.mok{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--pink)}
+.mwho{display:flex;gap:12px;align-items:center;margin:12px 0 10px}
+.mav{width:48px;height:48px;border-radius:50%;background:#2a2445;color:#b9a6ff;display:grid;place-items:center;font:20px Righteous,sans-serif;flex:none}
+.mwho b{display:block;font-size:17px}.mwho small{color:var(--mut);font-size:13px;line-height:1.3;display:block}
+.mchips{display:flex;flex-wrap:wrap;gap:6px}
+.mchips span{background:var(--s2);border-radius:99px;padding:5px 11px;font-size:12.5px}
+.mchips .warn{background:#ff3d7f22;color:var(--pink)}
+.mlog{flex:1;overflow:auto;padding:16px 18px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
+.mb{max-width:86%;background:var(--s2);border-radius:16px;padding:10px 13px;font-size:14.5px;line-height:1.45;align-self:flex-start;animation:bin .28s var(--ease) both}
+.mb.me{background:var(--pink);color:#fff;align-self:flex-end}
+.mwh{display:flex;gap:8px;align-items:flex-start;color:var(--gold);font-size:13.5px;margin:0;line-height:1.4}
+.mwh .i{flex:none;width:18px;height:18px;margin-top:1px}
+.msys{color:var(--mut);font-size:12.5px;text-align:center;margin:2px 0}
+.mtable{border:1px dashed var(--s3);border-radius:14px;padding:10px 12px;font-size:13px;color:var(--mut);line-height:1.5}
+.mtable b{color:var(--ink)}.mtable .okt{color:var(--ok)}
+.meet footer{border-top:1px solid var(--s2);padding:12px 18px calc(14px + env(safe-area-inset-bottom))}
+.meet footer label{display:block;color:var(--mut);font-size:13px;margin-bottom:6px}
+.meet textarea{width:100%;background:var(--s1);border:1px solid var(--s3);border-radius:14px;color:var(--ink);padding:10px 12px;font:16px Poppins,sans-serif;resize:none;margin-bottom:10px}
+.meet textarea:focus-visible{outline:2px solid var(--pink);outline-offset:1px}
+.mbtns{display:flex;gap:8px}.mbtns .btn{flex:1;text-align:center;justify-content:center;min-height:48px}
+.mbtns .btn:first-child{flex:1.6}
+.mdeal{flex:1;overflow:auto;padding:20px 18px}
+.mok{color:var(--ok);margin:0}
+.mdeal h1{font:30px/1.15 Righteous,sans-serif;margin:8px 0 4px}
+.msub{color:var(--mut);font-size:13px;margin:0 0 14px}
+.mcard{background:var(--s1);border-radius:18px;padding:6px 16px 12px}
+.mrow{display:flex;justify-content:space-between;gap:14px;padding:9px 0;font-size:14px}
+.mrow span{color:var(--mut);flex:none}.mrow b{text-align:right}.mrow .gold{color:var(--gold)}
+.mq{border-top:1px solid var(--s3);margin:8px 0 0;padding-top:10px;color:var(--mut);font-size:13px;line-height:1.45}
+.mdeal h3{font-size:16px;margin:20px 0 8px}
+.mties>div{display:flex;gap:12px;margin:10px 0}
+.mties span{flex:none;width:22px;height:22px}.mties .i{width:22px;height:22px}
+.mties .gold{color:var(--gold)}.mties .blue{color:#8b8cf7}.mties .pink{color:var(--pink)}.mties .ok{color:var(--ok)}
+.mties p{margin:0;font-size:13.5px;line-height:1.45;color:var(--mut)}.mties p b{color:var(--ink)}
+@media (prefers-reduced-motion:reduce){.meet{transition:none}.mb{animation:none}}
+
+/*@end:reuniao.css*/</style>
 <section id="screen" aria-hidden="true">
  <div class="bar"><button class="back press" data-x="back"><svg class="i"><use href="#i-back"/></svg>Início</button><h2 id="stitle"></h2></div>
  <div id="body"></div>
@@ -188,6 +230,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
  <button class="alt press" id="go365" data-x="run:365">+1 ano</button>
 </div></div>
 <div id="toast" role="status" aria-live="polite"></div>
+<section class="meet" id="meet" aria-label="Reunião"></section>
 <div class="sheet" id="sheet"><div id="sbox"></div></div>
 </div>
 
@@ -379,6 +422,135 @@ let cloud=null,uidKey=null,saveT=null,cloudAt=0;
 const save=()=>{S.savedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
  if(cloud){clearTimeout(saveT);saveT=setTimeout(()=>{cloud.set({json:JSON.stringify(S),at:S.savedAt}).catch(()=>{})},1500)}};
 const ui={app:null,cid:null,newMsg:0,busy:false,typing:null,inbox:[]};
+/*@mod:reuniao.js*/
+/* ---------- 6B: REUNIÃO EM TEXTO LIVRE + ACORDO VIRA COMPROMISSO ---------- */
+// Reunião é uma cena: o personagem fala pela IA, o jogador digita. A cada fala, a IA também
+// devolve "a mesa" (o que está acordado até agora). Ao encerrar, o que estiver fechado vira
+// compromisso: agenda travada, prazo de viagem, pendências. No dia, o motor cobra.
+const FXR={BRL:1,EUR:6.2,USD:5.6,GBP:7.2};
+const CUR={BRL:'R$',EUR:'€',USD:'US$',GBP:'£'};
+const MTYPES={show:'Show',feat:'Feat',interview:'Entrevista',tv:'TV',photo:'Ensaio de fotos',meeting:'Reunião'};
+function curFmt(v,c){c=FXR[c]?c:'BRL';v=Math.round(+v||0);const s=CUR[c];
+ if(Math.abs(v)>=1e6)return `${s}${(v/1e6).toLocaleString('pt-BR',{maximumFractionDigits:2})} mi`;
+ if(Math.abs(v)>=1e3)return `${s}${(v/1e3).toLocaleString('pt-BR',{maximumFractionDigits:1})} mil`;return `${s}${v}`}
+const dR=(a,b)=>{if(a===b)return dShort(a);const x=dateOf(a),y=dateOf(b);return x.y===y.y?(x.m===y.m?`${x.d} a ${y.d} ${MON[y.m]}, ano ${y.y}`:`${x.d} ${MON[x.m]} a ${y.d} ${MON[y.m]}, ano ${y.y}`):`${dShort(a)} a ${dShort(b)}`};
+const ini=n=>String(n||'?').split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase();
+function memOf(cid){return (S.mem&&S.mem[cid])||[]}
+function remember(cid,t){S.mem=S.mem||{};const m=(S.mem[cid]=S.mem[cid]||[]);m.push(`${dShort(S.D)}: ${t}`);if(m.length>10)m.splice(0,m.length-10)}
+function lockedRanges(){return S.deals.filter(d=>d.acc&&d.st==='sched').map(d=>({a:d.D-(d.acc.arrive||0),b:d.D+(d.acc.nights||1)-1,t:d.t}))}
+function lockClash(a,b){return lockedRanges().find(r=>a<=r.b&&b>=r.a)}
+const needTravel=city=>{const c=String(city||'').trim().toLowerCase();return !!c&&!['marabá','maraba','parauapebas','itupiranga','canaã dos carajás'].includes(c)};
+const inCity=(city,D)=>S.trip&&S.trip.until>=D&&String(S.trip.city||'').toLowerCase()===String(city||'').trim().toLowerCase();
+
+function meetStart(cid){
+ const c=ctById(cid);if(!c)return;if(!AI){toast('Reunião precisa da IA','Sem conexão agora','spark');return}
+ $('sbox').innerHTML=`<div class="grab"></div><div class="who">Marcar reunião</div><h2>Reunião com ${esc(c.n)}</h2><p>${esc(c.r)}. Diga a pauta (opcional) e se o Iago vai estar na sala.</p><input class="field" id="mtopic" maxlength="140" placeholder="Pauta: ex. proposta de show, feat, contrato" aria-label="Pauta"><div class="ch"><button class="btn press" data-x="meet:go:1">Começar com o Iago na sala</button><button class="btn g press" data-x="meet:go:0">Começar sem o Iago</button><button class="btn g press" data-x="close">Cancelar</button></div>`;
+ sheetCb=null;ui.meetCid=cid;$('sheet').classList.add('on');
+}
+function meetGo(withIago){
+ const c=ctById(ui.meetCid);if(!c)return;const topic=($('mtopic')&&$('mtopic').value||'').trim().slice(0,140);
+ $('sheet').classList.remove('on');
+ S.meet={cid:c.id,topic,iago:!!withIago&&c.id!=='iago',msgs:[],pat:cl(55+(S.rel[c.id]||40)/3,30,95),table:null,D:S.D,over:false};
+ if(topic)S.meet.msgs.push({f:'s',t:`Pauta: ${topic}`});
+ meetTurn(null);
+}
+function meetPrompt(m,c){
+ const hist=m.msgs.filter(x=>x.f!=='s').slice(-16).map(x=>`${x.f==='m'?'Anthony':x.f==='w'?'Iago (cochichando para Anthony)':c.n}: ${x.t}`).join('\n')||'(a reunião está começando)';
+ const locks=lockedRanges().map(r=>`${r.t}: dia ${r.a} a ${r.b}`).join('; ')||'nenhum';
+ return `${WORLD}${dynCtx()}\n\n${ctx()}\n\nREUNIÃO AO VIVO. Você interpreta ${c.n} (${c.r}). Personalidade: ${c.p}\nConfiança em Anthony: ${Math.round(S.rel[c.id]||0)}/100. Paciência agora: ${Math.round(m.pat)}/100.\nMemória do que ${c.n} já viveu com Anthony e o Iago: ${memOf(c.id).join(' | ')||'nada marcante ainda'}.\n${m.topic?'Pauta: '+m.topic+'\n':''}${m.iago?'O Iago está na sala (17 a 18 anos, impulsivo, fala "mano", "égua"). Ele pode cochichar para Anthony.\n':'O Iago não está na sala.\n'}Hoje é o dia ${S.D} do jogo. Agenda já travada por outros acordos: ${locks}.\nMesa até agora: ${m.table?JSON.stringify(m.table):'nada'}.\n\nConversa:\n${hist}\n\n${m.msgs.some(x=>x.f==='m')?`Responda à última fala de Anthony como ${c.n}, no seu idioma natural (estrangeiro fala inglês ou espanhol), 1 a 3 frases. Negocie de verdade: pode ceder, endurecer, blefar, fazer contraproposta ou sair da sala se a paciência acabar. Lembre do que já viveu com Anthony.`:`Abra a reunião como ${c.n}: faça uma proposta concreta e coerente com quem você é e com o momento do Iago (datas, valores, condições).`}\nDepois, extraia a MESA: o que está acordado ou em discussão AGORA entre as partes.\nResponda SOMENTE com JSON: {"reply":"fala","whisper":"${m.iago?'cochicho curto do Iago, só quando ele tiver algo a dizer, senão vazio':''}","trust":0,"patience":0,"leaves":false,"table":{"type":"show|feat|interview|tv|photo|meeting|none","title":"nome curto do compromisso","in_days":0,"nights":1,"fee":0,"fee_dir":"recebe|paga","currency":"BRL|EUR|USD|GBP","city":"cidade onde acontece","arrive_days_before":0,"conditions":["condição acordada"],"open":["ponto ainda em aberto"],"agreed":false}}\ntrust e patience: variação de -15 a +10 nesta fala. leaves=true só se ${c.n} encerrar a reunião irritado. table.in_days = daqui a quantos dias é o compromisso (1 a 400); nights = número de dias/noites; fee = valor total na moeda; fee_dir "recebe" quando Anthony/Iago recebem, "paga" quando Anthony paga; agreed=true só se AMBOS já aceitaram os pontos principais (data e valor). Se nada concreto foi proposto, type "none".`;
+}
+async function meetTurn(text){
+ const m=S.meet;if(!m||m.over)return;const c=ctById(m.cid);
+ if(text)m.msgs.push({f:'m',t:text});m.busy=1;renderMeet();
+ let o=null;try{o=await AI.json(meetPrompt(m,c),{modelTier:'quick',cache:false})}catch(e){o=null}
+ m.busy=0;
+ if(!o||typeof o.reply!=='string'){m.msgs.push({f:'s',t:'A ligação caiu por um instante. Fale de novo.'});renderMeet();return}
+ m.msgs.push({f:'t',t:o.reply.slice(0,600)});
+ if(m.iago&&o.whisper&&String(o.whisper).trim())m.msgs.push({f:'w',t:String(o.whisper).slice(0,200)});
+ S.rel[c.id]=cl((S.rel[c.id]||0)+cl(+o.trust||0,-15,10));m.pat=cl(m.pat+cl(+o.patience||0,-20,10),0,100);
+ const t=o.table;if(t&&MTYPES[t.type]){m.table={type:t.type,title:String(t.title||MTYPES[t.type]).slice(0,60),in:cl(Math.round(+t.in_days||7),1,400),nights:cl(Math.round(+t.nights||1),1,30),fee:Math.max(0,Math.round(+t.fee||0)),dir:t.fee_dir==='paga'?'paga':'recebe',cur:FXR[t.currency]?t.currency:'BRL',city:String(t.city||'').slice(0,40),arrive:cl(Math.round(+t.arrive_days_before||0),0,10),cond:(Array.isArray(t.conditions)?t.conditions:[]).slice(0,5).map(x=>String(x).slice(0,120)),open:(Array.isArray(t.open)?t.open:[]).slice(0,4).map(x=>String(x).slice(0,120)),agreed:!!t.agreed}}
+ if(o.leaves||m.pat<=0){m.msgs.push({f:'s',t:`${c.n} levantou e saiu da sala.`});m.left=1}
+ save();renderMeet();
+}
+function tableTxt(t){if(!t)return '';const D=S.D+t.in;
+ return [`<b>${esc(dR(D,D+t.nights-1))}</b>`,t.fee?`<b>${curFmt(t.fee,t.cur)}</b>${t.dir==='paga'?' (você paga)':''}`:'',t.city?esc(t.city):'',t.arrive?`chegada ${t.arrive} dia${t.arrive>1?'s':''} antes`:'',...t.cond.map(esc),...t.open.map(x=>esc(x)+' (em aberto)')].filter(Boolean).join(' · ')}
+function renderMeet(){
+ const el=$('meet'),m=S.meet;if(!m){el.classList.remove('on');el.innerHTML='';return}
+ const c=ctById(m.cid);if(m.over)return renderDeal();
+ const pat=m.pat>65?'Paciência ok':m.pat>35?'Paciência caindo':'Paciência no limite';
+ el.innerHTML=`<header><div class="mtop"><span class="mlive">Reunião ao vivo</span><span>${esc(m.table&&m.table.city||(S.trip&&S.trip.until>S.D?S.trip.city:'Escritório'))}</span></div>
+ <div class="mwho"><div class="mav">${ini(c.n)}</div><div><b>${esc(c.n)}</b><small>${esc(c.r)}</small></div></div>
+ <div class="mchips"><span>Confiança ${Math.round(S.rel[c.id]||0)}</span><span class="${m.pat>65?'':'warn'}">${pat}</span>${m.iago?'<span>Também na sala: Iago</span>':''}</div></header>
+ <div class="mlog" id="mlog">${m.msgs.map(x=>x.f==='s'?`<p class="msys">${esc(x.t)}</p>`:x.f==='w'?`<p class="mwh">${ic('zap')}<span>Iago cochicha: "${esc(x.t)}"</span></p>`:`<div class="mb ${x.f==='m'?'me':''}">${esc(x.t)}</div>`).join('')}
+ ${m.busy?'<div class="typing" aria-label="digitando"><i></i><i></i><i></i></div>':''}
+ ${m.table?`<div class="mtable">Na mesa até agora: ${tableTxt(m.table)}${m.table.agreed?' · <b class="okt">fechado</b>':''}</div>`:''}</div>
+ <footer>${m.left?'':`<label for="mtext">Sua resposta, do seu jeito</label><textarea id="mtext" rows="3" maxlength="500" placeholder="Escreva o que você diria na mesa…" ${m.busy?'disabled':''}></textarea>`}
+ <div class="mbtns">${m.left?'':`<button class="btn press" data-x="meet:say" ${m.busy?'disabled':''}>Responder</button>`}<button class="btn g press" data-x="meet:end" ${m.busy?'disabled':''}>Encerrar</button></div></footer>`;
+ el.classList.add('on');const lg=$('mlog');lg.scrollTop=lg.scrollHeight;
+}
+function meetEnd(){
+ const m=S.meet;if(!m||m.busy)return;const c=ctById(m.cid),t=m.table;
+ const said=m.msgs.filter(x=>x.f==='m').pop();
+ if(t&&t.agreed){
+  const D=S.D+t.in,brl=Math.round(t.fee*FXR[t.cur]);
+  const fee=t.dir==='recebe'?cl(brl,0,Math.max(50000,S.fans*3)):cl(brl,0,Math.max(0,S.money));
+  const clash=lockClash(D-t.arrive,D+t.nights-1);
+  const k=t.type;let d;
+  if(k==='feat'){d=newDeal('feat',c.id,{t:t.title,fee});if(d)d.acc={cur:t.cur,feeOrig:t.fee,dir:'paga',city:t.city,cond:t.cond,open:t.open,quote:said?said.t:'',arrive:0,nights:1}}
+  else{d={id:S.uid++,k,cid:c.id,t:t.title,fee:k==='show'&&t.dir==='recebe'?fee:0,D,st:'sched',made:S.D,exp:D+30,
+   acc:{fee,dir:t.dir,cur:t.cur,feeOrig:t.fee,city:t.city,arrive:t.arrive,nights:t.nights,cond:t.cond,open:t.open,quote:said?said.t:'',clash:clash?clash.t:''}};
+   S.deals.push(d);note(`Acordo fechado: ${d.t}`,'deals','Marcado para '+dShort(D))}
+  if(d){m.deal=d.id;remember(c.id,`fechou com Anthony "${t.title}" (${tableTxt(t).replace(/<[^>]+>/g,'')})`);
+   if(m.iago){S.bond=cl(S.bond+2)}credit('marco',`Acordo: ${t.title}`,c.n);
+   (t.open||[]).forEach((p,i)=>later(c.id,`Sobre o que ficou em aberto (${p}): te mando uma proposta em breve.`,2+i*2))}
+  m.over=1;save();renderMeet();return}
+ S.rel[c.id]=cl((S.rel[c.id]||0)-(m.left?6:2));remember(c.id,m.left?'saiu irritado de uma reunião com Anthony, sem acordo':'reunião com Anthony terminou sem acordo');
+ note(`Reunião com ${c.n} sem acordo`,'msg',m.left?'Saiu irritado da sala':'Fica para outra vez');
+ S.meet=null;save();renderMeet();render();toast('Reunião encerrada','Sem acordo desta vez','users');
+}
+function renderDeal(){
+ const m=S.meet,el=$('meet'),c=ctById(m.cid),d=S.deals.find(x=>x.id===m.deal),t=m.table;
+ if(!d){S.meet=null;el.classList.remove('on');return}
+ const a=d.acc,D=d.D,ds=D?dR(D,D+a.nights-1):'A gravar no Estúdio';
+ const lines=[];
+ if(D)lines.push(['calendar','gold',`Agenda travada: ${dR(D-a.arrive,D+a.nights-1)}.`,a.clash?`Conflito com "${a.clash}". Resolva antes da data.`:'Qualquer outro pedido nessas datas vira conflito.']);
+ if(D&&needTravel(a.city))lines.push(['plane','blue',`Viagem precisa sair até ${dShort(D-a.arrive-1)}.`,`Abra Viagens e vá para ${a.city}. Se o Iago não estiver lá, ${c.n.split(' ')[0]} cobra multa e a confiança cai.`]);
+ a.open.forEach(p=>lines.push(['users','pink',`Pendência: ${p}.`,`${c.n.split(' ')[0]} vai voltar a falar disso.`]));
+ if(d.k==='feat')lines.push(['mic','ok','Gravação no Estúdio.','O feat já aparece no Estúdio para gravar.']);
+ else lines.push(['star','ok',d.k==='show'?'No dia, o show acontece.':'No dia, o compromisso acontece.','Público, cachê e repercussão saem do que estiver valendo na data, não de agora.']);
+ el.innerHTML=`<div class="mdeal"><p class="mok">Acordo fechado na reunião</p><h1>${esc(d.t)}</h1><p class="msub">Com ${esc(c.n)}${m.iago?' · Iago presente':''} · ${dShort(S.D)}</p>
+ <div class="mcard"><div class="mrow"><span>Data${a.nights>1?'s':''}</span><b>${esc(ds)}</b></div>${a.feeOrig?`<div class="mrow"><span>${a.dir==='paga'?'Você paga':'Cachê'}</span><b class="gold">${curFmt(a.feeOrig,a.cur)}</b></div>`:''}${a.city?`<div class="mrow"><span>Local</span><b>${esc(a.city)}</b></div>`:''}${a.arrive&&D?`<div class="mrow"><span>Chegada</span><b>${dShort(D-a.arrive)}</b></div>`:''}${a.cond.map(x=>`<div class="mrow"><span>Condição</span><b>${esc(x)}</b></div>`).join('')}
+ ${a.quote?`<p class="mq">"${esc(a.quote)}" Sua frase entrou no contrato.</p>`:''}</div>
+ <h3>O que isso amarra no jogo</h3><div class="mties">${lines.map(l=>`<div><span class="${l[1]}">${ic(l[0])}</span><p><b>${esc(l[2])}</b> ${esc(l[3])}</p></div>`).join('')}</div></div>
+ <footer><div class="mbtns"><button class="btn ok press" data-x="meet:see">Ver compromisso</button>${m.iago?'':'<button class="btn g press" data-x="meet:tell">Contar pro Iago</button>'}<button class="btn g press" data-x="meet:close">Fechar</button></div></footer>`;
+ el.classList.add('on');
+}
+function meetAct(a,b){
+ if(a==='open')return meetStart(b);
+ if(a==='go')return meetGo(b==='1');
+ if(a==='say'){const v=($('mtext').value||'').trim();if(!v){$('mtext').focus();return}return meetTurn(v.slice(0,500))}
+ if(a==='end')return meetEnd();
+ const m=S.meet;
+ if(a==='tell'&&m){const d=S.deals.find(x=>x.id===m.deal);if(d){const th=(S.th.iago=S.th.iago||[]);th.push({f:'m',t:`Fechei "${d.t}"${d.D?' para '+dShort(d.D):''}${d.acc.city?' em '+d.acc.city:''}.`,D:S.D});later('iago',pick(['égua, sério?? bora!!','mano, tu é brabo. já tô ensaiando','ok, mas me avisa antes da próxima, tá?']),0);S.bond=cl(S.bond+1);toast('Mensagem enviada','O Iago já sabe','msg')}}
+ if(a==='see'||a==='tell'||a==='close'){S.meet=null;renderMeet();if(a==='see'){ui.app='deals';ui.cid=null}save();render()}
+}
+// No dia: o motor cobra o acordo. Viagem não feita = multa, confiança e memória ruim.
+function accDue(d){
+ const a=d.acc,c=ctById(d.cid)||{n:'Contato',id:d.cid};
+ if(needTravel(a.city)&&!inCity(a.city,d.D)){
+  d.st='cancel';const fine=Math.round(Math.max(a.fee*0.3,Math.min(S.money*0.02,200000)));S.money-=fine;S.L.outros=(S.L.outros||0)-fine;
+  S.rel[c.id]=cl((S.rel[c.id]||0)-25);S.rep=cl(S.rep-6);S.hype=cl(S.hype-5);moodlet('Promessa quebrada',-8,-1,2);
+  remember(c.id,`Anthony não levou o Iago a ${a.city} para "${d.t}". Promessa quebrada, multa cobrada`);
+  later(c.id,`Vocês não apareceram em ${a.city}. A multa de ${money(fine)} já foi cobrada. Não esqueço disso.`,0);
+  note(`Promessa quebrada: ${d.t}`,'deals',`Multa de ${money(fine)} · confiança de ${c.n} despencou`);
+  sheet(Object.assign(B(c.n,'Vocês não apareceram',`Era o dia de "${d.t}" em ${a.city} e o Iago não estava lá. ${c.n} cobrou multa de ${money(fine)} e vai lembrar disso.`,[['Pedir desculpas e seguir',()=>{S.rel[c.id]=cl((S.rel[c.id]||0)+3);return 'A relação ficou abalada'}]]),{art:'celular'}));
+  return true}
+ if(d.k!=='show'&&a.fee){if(a.dir==='recebe'){earn('outros',a.fee);toast(d.t,`${money(a.fee)} recebidos`,'wallet')}else{S.money-=a.fee;S.L.outros=(S.L.outros||0)-a.fee}}
+ remember(c.id,`"${d.t}" aconteceu como combinado`);S.rel[c.id]=cl((S.rel[c.id]||0)+4);
+ return resolveDeal(d);
+}
+
+/*@end:reuniao.js*/
 /* ---------- CONTA (save na nuvem, servidor próprio) ---------- */
 let ACC=null;
 const CLOUD={set:d=>fetch('/api/save',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(d),keepalive:d.json.length<60000}).then(r=>{if(!r.ok)throw new Error('save '+r.status)})};
@@ -819,7 +991,7 @@ async function freeMsg(cid,text,att){
  const c=ctById(cid),th=(S.th[cid]=S.th[cid]||[]);
  th.push(att?{f:'m',t:text,D:S.D,att}:{f:'m',t:text,D:S.D});ui.typing=cid;render();
  const hist=th.slice(-12).map(m=>`${m.f==='m'?'Anthony':c.n}: ${m.t}`).join('\n');
- const prompt=`${WORLD}${dynCtx()}\n\nVocê interpreta ${c.n} (${c.r}). Personalidade: ${c.p}\nRelação de ${c.n} com Anthony/Iago: ${Math.round(S.rel[cid]||0)}/100.\n${ctx()}\n\nConversa no WhatsApp (mais recente por último):\n${hist}\n${att?`\nNa última mensagem, Anthony ANEXOU ${attDesc(att)}. Reaja a isso de forma concreta.\n`:''}Compromissos já combinados com ${c.n}: ${S.deals.filter(d=>d.cid===cid&&d.st!=='cancel').map(d=>d.t+' ('+({open:'falta gravar',rec:'gravado, falta lançar',sched:'marcado '+dShort(d.D),done:'feito'}[d.st])+')').join('; ')||'nenhum'}.\n\nResponda à última mensagem de Anthony como ${c.n}, em 1 a 3 frases curtas, estilo WhatsApp, coerente com tudo acima. Pode surpreender: revelar um segredo, propor algo, ficar chateado, contar uma novidade. Depois, diga como isso mexe no jogo.\nResponda SOMENTE com JSON: {"reply":"texto","effects":{"mood":0,"bond":0,"rel":0,"hype":0,"money":0},"event":"resumo curto de 1 frase se algo importante aconteceu, senão vazio","action":{"type":"none","title":"","in_days":3,"fee":0}}\nACTION: se nesta conversa ficou COMBINADO algo concreto entre ${c.n} e Anthony/Iago, preencha action.type com um de: feat (gravar música juntos), interview (entrevista), show (show juntos), meeting (reunião), photo (ensaio de fotos), tv (participação em TV). title = nome curto do compromisso; in_days = daqui a quantos dias (1 a 14); fee = quanto Anthony paga em reais (feat de famoso costuma ter cachê; o resto normalmente 0). Só crie se os dois concordaram; recusar ou adiar = none. ${FAMILY.includes(cid)?'Família não faz feat nem entrevista profissional: use none, salvo algo muito natural.':''}\nRegras dos efeitos: mood (humor do Iago) e bond (relação Anthony-Iago) de -10 a 10; rel (amizade com ${c.n}) de -10 a 10; hype de -8 a 8; money em reais, normalmente 0, negativo só se Anthony gastar algo. Seja justo: mensagens grosseiras pioram, carinho e boas ideias melhoram.\nSe ${c.n} mencionar alguém novo que vai importar (um produtor, um crush, um rival, um parente), crie essa pessoa: ${NEWCHAR}`;
+ const prompt=`${WORLD}${dynCtx()}\n\nVocê interpreta ${c.n} (${c.r}). Personalidade: ${c.p}\nRelação de ${c.n} com Anthony/Iago: ${Math.round(S.rel[cid]||0)}/100.\nMemória do que ${c.n} já viveu com eles: ${memOf(cid).join(' | ')||'nada marcante ainda'}.\n${ctx()}\n\nConversa no WhatsApp (mais recente por último):\n${hist}\n${att?`\nNa última mensagem, Anthony ANEXOU ${attDesc(att)}. Reaja a isso de forma concreta.\n`:''}Compromissos já combinados com ${c.n}: ${S.deals.filter(d=>d.cid===cid&&d.st!=='cancel').map(d=>d.t+' ('+({open:'falta gravar',rec:'gravado, falta lançar',sched:'marcado '+dShort(d.D),done:'feito'}[d.st])+')').join('; ')||'nenhum'}.\n\nResponda à última mensagem de Anthony como ${c.n}, em 1 a 3 frases curtas, estilo WhatsApp, coerente com tudo acima. Pode surpreender: revelar um segredo, propor algo, ficar chateado, contar uma novidade. Depois, diga como isso mexe no jogo.\nResponda SOMENTE com JSON: {"reply":"texto","effects":{"mood":0,"bond":0,"rel":0,"hype":0,"money":0},"event":"resumo curto de 1 frase se algo importante aconteceu, senão vazio","action":{"type":"none","title":"","in_days":3,"fee":0}}\nACTION: se nesta conversa ficou COMBINADO algo concreto entre ${c.n} e Anthony/Iago, preencha action.type com um de: feat (gravar música juntos), interview (entrevista), show (show juntos), meeting (reunião), photo (ensaio de fotos), tv (participação em TV). title = nome curto do compromisso; in_days = daqui a quantos dias (1 a 14); fee = quanto Anthony paga em reais (feat de famoso costuma ter cachê; o resto normalmente 0). Só crie se os dois concordaram; recusar ou adiar = none. ${FAMILY.includes(cid)?'Família não faz feat nem entrevista profissional: use none, salvo algo muito natural.':''}\nRegras dos efeitos: mood (humor do Iago) e bond (relação Anthony-Iago) de -10 a 10; rel (amizade com ${c.n}) de -10 a 10; hype de -8 a 8; money em reais, normalmente 0, negativo só se Anthony gastar algo. Seja justo: mensagens grosseiras pioram, carinho e boas ideias melhoram.\nSe ${c.n} mencionar alguém novo que vai importar (um produtor, um crush, um rival, um parente), crie essa pessoa: ${NEWCHAR}`;
  let out=null;
  try{out=await AI.json(prompt,{modelTier:'quick',cache:false})}catch(e){out=null}
  ui.typing=null;
@@ -1177,7 +1349,7 @@ function resolveDeal(d){
 }
 function dealTick(){
  S.deals.forEach(d=>{if(d.st==='open'&&S.D>d.exp){d.st='cancel';S.rel[d.cid]=cl((S.rel[d.cid]||0)-6);note(`Compromisso expirou: ${d.t}`,'deals','A pessoa ficou chateada');later(d.cid,'Achei que a gente ia gravar aquele feat... desisti',0)}});
- const dd=S.deals.find(x=>x.st==='sched'&&x.D<=S.D);return dd?resolveDeal(dd):false;
+ const dd=S.deals.find(x=>x.st==='sched'&&x.D<=S.D);return dd?(dd.acc?accDue(dd):resolveDeal(dd)):false;
 }
 
 /* ---------- v0.6: RELATÓRIOS ---------- */
@@ -1796,7 +1968,7 @@ T.msg=()=>{
  if(ui.cid){const c=ctById(ui.cid),th=S.th[c.id]||[];let lw=0;
   const its=intents(c);
   return `<div class="thread">${th.slice(-40).map((m,i,a)=>{const dd=Math.floor(m.D/7);const wk=dd!==lw?`<div class="wk">${dShort(m.D)}</div>`:'';lw=dd;const isNew=i>=a.length-ui.newMsg;return wk+`<div class="bub ${m.f==='m'?'me':'them'}${isNew?' new':''}${m.att?' att':''}">${m.att?`<span class="attic">${ic(m.att.k==='song'?'mic':m.att.k==='report'?'chart':'clip')}</span>`:''}${esc(m.t)}${m.fx?`<small style="display:block;opacity:.7;font-size:11px;margin-top:3px">${esc(m.fx)}</small>`:''}</div>`}).join('')||'<p class="hint">Nenhuma mensagem ainda.</p>'}${ui.typing===c.id?'<div class="typing" aria-label="digitando"><i></i><i></i><i></i></div>':''}</div>
-  <div class="replies">${its.map((it,i)=>{const cd=(S.cd[c.id+':'+it.l]||0)-S.D;return `<button class="press" data-x="send:${c.id}:${i}" ${!it.ok||cd>0?'disabled':''}>${esc(it.l)}${cd>0?`<small>de novo em ${cd} dias</small>`:''}</button>`}).join('')}</div>
+  <div class="replies">${AI?`<button class="press" data-x="meet:open:${c.id}">Marcar reunião<small>negociar ao vivo</small></button>`:''}${its.map((it,i)=>{const cd=(S.cd[c.id+':'+it.l]||0)-S.D;return `<button class="press" data-x="send:${c.id}:${i}" ${!it.ok||cd>0?'disabled':''}>${esc(it.l)}${cd>0?`<small>de novo em ${cd} dias</small>`:''}</button>`}).join('')}</div>
   ${AI?`<form class="compose" id="compose"><button type="button" class="plus press" data-x="attach:${c.id}" aria-label="Anexar">${ic('plus')}</button><input id="ctext" maxlength="300" autocomplete="off" placeholder="Escreva para ${esc(c.n.split(' ')[0])}…" aria-label="Mensagem" ${ui.typing?'disabled':''}><button type="submit" aria-label="Enviar" ${ui.typing?'disabled':''}>${ic('send')}</button></form>`:`<div class="compose"><button type="button" class="plus press" data-x="attach:${c.id}" aria-label="Anexar">${ic('plus')}</button><p class="hint" style="margin:0;align-self:center">Anexe músicas, relatórios e propostas. Texto livre precisa da IA ligada.</p></div>`}`}
  const known=allCT().filter(c=>S.known[c.id]),locked=[];
  known.sort((a,b)=>(S.unread[b.id]||0)-(S.unread[a.id]||0));
@@ -1952,6 +2124,7 @@ document.addEventListener('click',e=>{
  if(k==='pbuy')return buyProp(a);
  if(k==='pcat'){ui.pcat=a;return render()}
  if(k==='acc')return accAct(a);
+ if(k==='meet')return meetAct(a,c);
  if(k==='sexp')return exportSave();
  if(k==='scopy'){const t=$('sxt');t.select();try{navigator.clipboard.writeText(t.value).then(()=>toast('Copiado','Cole num arquivo .json','clip'),()=>{})}catch(e){}return}
  if(k==='simp')return importSheet();
@@ -2006,7 +2179,7 @@ document.addEventListener('click',e=>{
 function intro(){sheet({who:'Prólogo',t:'Um quarto, um celular e uma voz',x:'Marabá, Pará. Seu irmão caçula, Iago, tem 15 anos e canta no quarto, numa casa simples da Folha 28. Você é o Anthony, irmão do meio. Ontem ouviu uma gravação dele e ficou arrepiado. Hoje decidiu ser o empresário dele.<br><br>Este celular agora é o escritório de vocês. Apps, contatos e convites aparecem conforme a fama cresce. Você pode escrever o que quiser nas conversas, e imprevistos podem surgir a qualquer momento.',ch:[{l:'Começar',f:()=>{inbound('iago','mano, sério que tu vai ser meu empresário?? bora fazer isso dar certo');save()}}]})}
 
 /* ---------- INÍCIO ---------- */
-unlocks();render();
+unlocks();render();renderMeet();
 if(isNew)intro();
 /* ---------- CONTA E SAVE NA NUVEM ---------- */
 (async()=>{try{const me=await accApi('/api/me');ACC=me.user;if(ACC){await cloudSync();render()}}catch(e){}})();

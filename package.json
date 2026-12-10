@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "node jogo/build.mjs && next dev",
+    "prebuild": "node jogo/build.mjs",
     "build": "next build --webpack",
     "start": "next start"
   },

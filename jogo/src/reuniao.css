@@ -1,0 +1,39 @@
+.meet{position:absolute;inset:0;z-index:6;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);transform:translateY(100%);transition:transform .38s var(--ease);visibility:hidden}
+.meet.on{transform:none;visibility:visible}
+.meet header{padding:18px 18px 12px;border-bottom:1px solid var(--s2)}
+.mtop{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--mut)}
+.mlive,.mok{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--pink)}
+.mwho{display:flex;gap:12px;align-items:center;margin:12px 0 10px}
+.mav{width:48px;height:48px;border-radius:50%;background:#2a2445;color:#b9a6ff;display:grid;place-items:center;font:20px Righteous,sans-serif;flex:none}
+.mwho b{display:block;font-size:17px}.mwho small{color:var(--mut);font-size:13px;line-height:1.3;display:block}
+.mchips{display:flex;flex-wrap:wrap;gap:6px}
+.mchips span{background:var(--s2);border-radius:99px;padding:5px 11px;font-size:12.5px}
+.mchips .warn{background:#ff3d7f22;color:var(--pink)}
+.mlog{flex:1;overflow:auto;padding:16px 18px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
+.mb{max-width:86%;background:var(--s2);border-radius:16px;padding:10px 13px;font-size:14.5px;line-height:1.45;align-self:flex-start;animation:bin .28s var(--ease) both}
+.mb.me{background:var(--pink);color:#fff;align-self:flex-end}
+.mwh{display:flex;gap:8px;align-items:flex-start;color:var(--gold);font-size:13.5px;margin:0;line-height:1.4}
+.mwh .i{flex:none;width:18px;height:18px;margin-top:1px}
+.msys{color:var(--mut);font-size:12.5px;text-align:center;margin:2px 0}
+.mtable{border:1px dashed var(--s3);border-radius:14px;padding:10px 12px;font-size:13px;color:var(--mut);line-height:1.5}
+.mtable b{color:var(--ink)}.mtable .okt{color:var(--ok)}
+.meet footer{border-top:1px solid var(--s2);padding:12px 18px calc(14px + env(safe-area-inset-bottom))}
+.meet footer label{display:block;color:var(--mut);font-size:13px;margin-bottom:6px}
+.meet textarea{width:100%;background:var(--s1);border:1px solid var(--s3);border-radius:14px;color:var(--ink);padding:10px 12px;font:16px Poppins,sans-serif;resize:none;margin-bottom:10px}
+.meet textarea:focus-visible{outline:2px solid var(--pink);outline-offset:1px}
+.mbtns{display:flex;gap:8px}.mbtns .btn{flex:1;text-align:center;justify-content:center;min-height:48px}
+.mbtns .btn:first-child{flex:1.6}
+.mdeal{flex:1;overflow:auto;padding:20px 18px}
+.mok{color:var(--ok);margin:0}
+.mdeal h1{font:30px/1.15 Righteous,sans-serif;margin:8px 0 4px}
+.msub{color:var(--mut);font-size:13px;margin:0 0 14px}
+.mcard{background:var(--s1);border-radius:18px;padding:6px 16px 12px}
+.mrow{display:flex;justify-content:space-between;gap:14px;padding:9px 0;font-size:14px}
+.mrow span{color:var(--mut);flex:none}.mrow b{text-align:right}.mrow .gold{color:var(--gold)}
+.mq{border-top:1px solid var(--s3);margin:8px 0 0;padding-top:10px;color:var(--mut);font-size:13px;line-height:1.45}
+.mdeal h3{font-size:16px;margin:20px 0 8px}
+.mties>div{display:flex;gap:12px;margin:10px 0}
+.mties span{flex:none;width:22px;height:22px}.mties .i{width:22px;height:22px}
+.mties .gold{color:var(--gold)}.mties .blue{color:#8b8cf7}.mties .pink{color:var(--pink)}.mties .ok{color:var(--ok)}
+.mties p{margin:0;font-size:13.5px;line-height:1.45;color:var(--mut)}.mties p b{color:var(--ink)}
+@media (prefers-reduced-motion:reduce){.meet{transition:none}.mb{animation:none}}
