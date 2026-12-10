@@ -112,6 +112,44 @@ Mantenha **os mesmos nomes de campo** do protótipo, para o save importar sem co
 10. **Balanceamento a partir de 5 mi de fãs:** a curva de crescimento fica mais lenta, os custos de nível internacional ficam maiores e existe risco real de prejuízo em estádio.
 11. **Acessibilidade:** contraste AA, labels nos botões de ícone, foco visível e redução de movimento.
 
+
+## 6B. Mundo livre (prioridade máxima desta versão)
+Referência visual: o quadro "Do Quarto ao Mundo — 3 layouts" (telas 1 a 11). Layout principal: **linha do tempo** (tela 1), com o mapa como aba.
+
+### Conversas e reuniões em texto livre
+- Reunião é uma **cena**: participantes (com o Iago às vezes na sala), pauta, falas da IA e respostas **digitadas** pelo jogador. Não há botões de resposta pronta, só atalhos opcionais.
+- Cada personagem tem ficha: personalidade, objetivos, confiança, paciência, memória (resumo do que já viveu com o jogador). A IA responde no papel e pode ceder, endurecer, blefar ou sair da sala.
+- Ao fim de cada fala, um passo de **extração de acordos** (JSON validado) lê a conversa e devolve: o que foi prometido, por quem, data, valor, local e condições. Entra numa "mesa" visível ("na mesa até agora").
+- Ao encerrar, o que estiver fechado vira **compromisso**: trava a agenda, cria prazos (viagem, entrega), gera pendências do que ficou aberto. A frase do jogador fica registrada no contrato.
+- O motor **cobra** os compromissos: no dia, o show acontece com os números daquele momento. Promessa quebrada gera multa, queda de confiança e memória ruim no personagem ("você atrasou em Paris").
+- Mensagens comuns passam pela mesma extração: combinar algo no chat também vira compromisso.
+
+### Autonomia do Iago
+- Traços que mudam com o tempo: ego, impulsividade, lealdade à família, ambição artística, cansaço. E **confiança no Anthony** (0–100).
+- A cada ciclo, o Iago pode: fazer um **pedido** (show em tal lugar, lançar agora, vetar alguém) ou **agir sozinho** (gravar com quem quiser, postar, brigar, viajar). O jogador fica sabendo depois.
+- O jogo detecta conflitos com a agenda, os contratos e o orçamento. O jogador responde em texto livre: atender, negociar, enrolar ou negar, e isso mexe na confiança. Confiança muito baixa: o Iago ameaça trocar de empresário (derrota possível).
+
+### Crises
+- Crise tem nível (1–5), prazo, barra que cresce sozinha e **frentes**: gravadora, fãs, imprensa, patrocinadores, família, o próprio Iago, cada uma com humor.
+- O jogador escreve um **plano** em texto livre. A IA avalia contra o estado real (dinheiro, contatos, reputação, contratos, personalidade das partes) e devolve consequências por frente. Pode resolver, piorar, virar outra crise ou virar marketing.
+- Sem resposta “certa”: toda saída tem chance de dar muito certo ou muito errado (rolagem com seed, ponderada pela qualidade do plano).
+
+### Variância e mundo ativo
+- Apostas grandes com resultado extremo: estádio vazio quebra o caixa, polêmica bem conduzida dobra o hype; dá para perder contrato, patrocínio e prêmio.
+- Gravadora, rivais e imprensa têm objetivos próprios e agem sozinhos (lançar no mesmo dia, assediar o Iago por fora, publicar sem ouvir o outro lado).
+
+## 6C. App Turnê
+Libera quando o jogador **cria a ideia de turnê** (ou aceita uma proposta). Telas 8 a 11 do quadro.
+
+- **Visão geral:** nome, número de datas, regiões, tipo de casa, data de estreia, orçamento total e comprometido por categoria (palco, som, luz/LED, transporte, figurino, equipe, logística, seguro).
+- **Conceito do Iago:** ele chega com ideias de show ("o quarto que sobe do chão", "o palco vira o Rio Tocantins"). Cada ideia vira **itens necessários** com status: cotado, sem preço, estoura orçamento. Cortar uma ideia dele mexe na confiança e no humor.
+- **Equipe:** contratar diretor de turnê, diretor de palco, coreógrafo, técnicos etc. Cada pessoa tem currículo (turnês anteriores), salário, personalidade e histórico (ex.: "brigou na última turnê"). Contratação negociada por chat.
+- **Fornecedores por categoria:** nenhum vende tudo. Cada um tem catálogo próprio, região, preço base, prazo de entrega, confiabilidade (chance de atraso/defeito), idioma e personalidade do comercial. Exemplos: um só faz elevadores e plataformas, outro faz cenografia completa com desconto em pacote, outro é premium e rápido, outro é barato e atrasa.
+- **Cotação no chat:** o jogador pede itens em texto livre. O fornecedor responde no papel e emite um **orçamento estruturado** (itens, quantidade, preço, desconto, validade, prazo). Preço varia com quantidade, pacote, urgência, relação, fama do Iago e barganha. Orçamentos ficam salvos.
+- **Comparar e fechar:** cenários montados misturando fornecedores (cada item pode vir de um diferente), mostrando total, quanto sobra ou estoura e risco. Fechar vira compromisso com pagamento em parcelas e data de entrega.
+- **Execução:** as datas acontecem uma a uma (público, cachê, custo, fadiga do Iago). Itens podem atrasar ou quebrar conforme a confiabilidade do fornecedor e geram crise. Resultado final da turnê entra nos créditos.
+- Dados: `S.tour = {name, dates[], budget, spent{cat}, concept[], crew[], vendors[], quotes[], orders[], status}`; fornecedores gerados por região com seed e completados pela IA.
+
 ## 7. Prompts de IA (manter as regras)
 O texto-base `WORLD` do protótipo deve ir em todas as chamadas, junto com `ctx()`. O `ctx()` informa:
 - capítulo, idade (e um aviso se o Iago for menor);
@@ -130,4 +168,6 @@ Respostas sempre em **JSON validado**. As regras não podem ser negociadas:
 - [ ] Importar o save abre o jogo no dia 942 com os mesmos números, faixas, álbuns, contatos e apps liberados.
 - [ ] Exportar e reimportar mantém o estado idêntico.
 - [ ] Funciona offline (sem IA), usando o conteúdo local.
+- [ ] Uma reunião em texto livre que combina data e valor gera um compromisso que é cumprido (ou cobrado) na data.
+- [ ] Turnê: cotar o mesmo item com 2 fornecedores dá preços diferentes, e o pacote dá desconto.
 - [ ] Os prints em 390×844 não estouram o layout e as telas não rolam na horizontal.
