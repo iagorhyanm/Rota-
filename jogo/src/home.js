@@ -3,7 +3,7 @@
 // com todos os apps). A barra de tempo continua embaixo.
 const TABS=[{id:'vida',n:'Vida',ic:'calendar'},{id:'mapa',n:'Mapa',ic:'plane'},{id:'studio',n:'Estúdio',ic:'mic',app:1},{id:'msg',n:'Pessoas',ic:'msg',app:1},{id:'mais',n:'Mais',ic:'plus'}];
 function renderHome(){
- const tab=ui.tab||'vida';
+ const tab=ui.tab||'vida';$('phone').classList.toggle('inapp',!!ui.app);{const dk=document.querySelector('.dock');if(dk)$('phone').style.setProperty('--dk',dk.offsetHeight+'px')}
  if(tab==='mais')renderHomeOld();
  else{$('sbDate').textContent=dTxt(S.D);$('sbMoney').textContent=money(S.money);$('sbMoney').className=S.money<0?'neg':'';
   $('home').innerHTML=tab==='mapa'?mapView():vidaView()}
@@ -20,6 +20,8 @@ function vidaView(){
  const bars=`<div class="vbars"><i style="--v:${S.mood/100};--c:var(--ok)" title="Humor ${Math.round(S.mood)}"></i><i style="--v:${S.energy/100};--c:var(--gold)" title="Energia ${Math.round(S.energy)}"></i><i style="--v:${nx?cl((S.fans-ph.min)/(nx.min-ph.min),0,1):1};--c:var(--pink)" title="Próxima fase"></i></div>`;
  const items=[];
  const cr=crCard();if(cr)items.push(cr);
+ const tc=tourCard();if(tc)items.push(tc);
+ if(S.tour&&S.tour.st!=='done'){const T=S.tour,nx=T.dates.find(x=>!x.done);items.push(`<button class="vline press" data-x="open:tour"><span class="vi gold">${ic('star')}</span><p><b>${esc(T.name)}</b><small>${T.st==='plan'?'Estreia em '+(T.start-S.D)+' dias':'Próxima data: '+(nx?esc(nx.city)+', '+dShort(nx.D):'—')}</small></p></button>`)}
  // compromissos próximos
  S.deals.filter(d=>d.st==='sched').sort((a,b)=>a.D-b.D).slice(0,3).forEach(d=>{const n=d.D-S.D;
   items.push(`<button class="vcard press" data-x="open:deals"><p class="vk ${n<=3?'pink':'gold'}">${n<=0?'Hoje':n===1?'Amanhã':'Em '+n+' dias'} · ${esc(DK[d.k]?DK[d.k].n:'Compromisso')}</p><b>${esc(d.t)}</b><small>${dShort(d.D)}${d.acc&&d.acc.city?' · '+esc(d.acc.city):d.g?' · '+esc(d.g.city):''}${d.acc&&needTravel(d.acc.city)&&!inCity(d.acc.city,d.D)?' · <em class="pink">precisa viajar</em>':''}</small></button>`)});

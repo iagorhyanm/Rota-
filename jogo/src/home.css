@@ -49,3 +49,5 @@
 .cl i{width:8px;height:8px;border-radius:50%;flex:none}.cl i.gold{background:var(--gold)}.cl i.blue{background:#8b8cf7}
 .cpanel .mbtns{margin-top:12px}
 .vmsg .mav{color:#fff;font-weight:600}
+.inapp .tabs{display:none}
+.inapp #home{padding-bottom:var(--dk,84px)}
