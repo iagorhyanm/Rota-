@@ -379,6 +379,31 @@ let cloud=null,uidKey=null,saveT=null,cloudAt=0;
 const save=()=>{S.savedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
  if(cloud){clearTimeout(saveT);saveT=setTimeout(()=>{cloud.set({json:JSON.stringify(S),at:S.savedAt}).catch(()=>{})},1500)}};
 const ui={app:null,cid:null,newMsg:0,busy:false,typing:null,inbox:[]};
+/* ---------- CONTA (save na nuvem, servidor próprio) ---------- */
+let ACC=null;
+const CLOUD={set:d=>fetch('/api/save',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(d),keepalive:d.json.length<60000}).then(r=>{if(!r.ok)throw new Error('save '+r.status)})};
+async function accApi(path,body){
+ const r=await fetch(path,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{});
+ let j={};try{j=await r.json()}catch(e){}
+ if(!r.ok)throw new Error(j.error||'Sem conexão. Tente de novo.');return j}
+async function cloudSync(){
+ const r=await accApi('/api/save');let x=null;
+ if(r.json){try{x=JSON.parse(r.json)}catch(e){}}
+ if(x&&x.v===3&&(r.at||0)>(S.savedAt||0)){
+  const usar=()=>{S=migrate(x);unlocks();cloud=CLOUD;toast('Save da nuvem carregado',dTxt(S.D)+' · '+num(S.fans)+' fãs','spark')};
+  sheet({who:'Save na nuvem',t:'Qual save você quer usar?',x:`<b>Na nuvem:</b> ${dTxt(x.D)} · ${num(x.fans)} fãs · ${money(x.money)}<br><b>Neste aparelho:</b> ${dTxt(S.D)} · ${num(S.fans)} fãs · ${money(S.money)}<br><br>O outro é substituído.`,ch:[{l:'Usar o da nuvem',f:usar},{l:'Manter o deste aparelho',f:()=>{cloud=CLOUD}}]});
+ }else{cloud=CLOUD;save()}
+}
+function accCard(){return ACC
+ ?`<div class="list" style="margin-bottom:10px"><div class="row"><div class="tx"><b>Conta</b><small>${esc(ACC.email)} · save na nuvem ligado</small></div></div><button class="row press" data-x="acc:out"><div class="tx"><b>Sair da conta</b><small>O progresso continua neste aparelho</small></div></button></div>`
+ :`<div class="list" style="margin-bottom:10px"><button class="row press" data-x="acc:in"><div class="tx"><b>Entrar ou criar conta</b><small>Guarda o save na nuvem para continuar em qualquer aparelho</small></div></button></div>`}
+function accAct(a){
+ if(a==='in'){$('sbox').innerHTML=`<div class="grab"></div><div class="who">Conta</div><h2>Save na nuvem</h2><p>Entre ou crie uma conta para guardar o progresso e continuar em qualquer aparelho.</p><input class="field" id="acce" type="email" autocomplete="email" placeholder="E-mail" aria-label="E-mail"><input class="field" id="accp" type="password" autocomplete="current-password" placeholder="Senha (mínimo 6 caracteres)" aria-label="Senha"><p class="hint" id="accm" role="alert" style="color:var(--pink);min-height:18px"></p><div class="ch"><button class="btn press" data-x="acc:login">Entrar</button><button class="btn g press" data-x="acc:signup">Criar conta</button><button class="btn g press" data-x="close">Cancelar</button></div>`;sheetCb=null;$('sheet').classList.add('on');return}
+ if(a==='login'||a==='signup'){const m=$('accm');m.textContent='Conectando…';
+  accApi('/api/auth/'+a,{email:$('acce').value,password:$('accp').value}).then(async j=>{ACC=j.user;$('sheet').classList.remove('on');toast(a==='signup'?'Conta criada':'Bem-vindo de volta',ACC.email,'spark');await cloudSync();render()}).catch(e=>{m.textContent=e.message});return}
+ if(a==='out'){accApi('/api/auth/logout',{}).catch(()=>{});ACC=null;cloud=null;render();toast('Você saiu da conta','O save continua neste aparelho','clip')}
+}
+
 let AI={json:async(p)=>{const r=await fetch('/api/ai',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt:p})});if(!r.ok)throw new Error('ia '+r.status);return r.json()}};
 
 /* ---------- UTIL ---------- */
@@ -1832,11 +1857,11 @@ T.feed=()=>{S.fseen=S.uid;S.feed.forEach(p=>{if(!p.id)p.id=S.uid++;if(!p.k)p.k=p
  ${TT.length?`<div class="sec" style="font-size:13px;margin:12px 0 6px">Em alta</div><div class="chips trend">${TT.map(([t,v])=>`<span>${esc(t)}<em>${num(v)}</em></span>`).join('')}</div>`:''}
  <div class="chips" style="margin:12px 0">${[['all','Para você'],['iago','Perfil do Iago'],['news','Notícias'],['hater','Críticas']].map(([k,n])=>`<button class="press${tab===k?' on':''}" data-x="ftab:${k}">${n}</button>`).join('')}</div>
  <div class="list">${L.map(p=>postHTML(p)).join('')||'<p class="hint">Nada por aqui ainda.</p>'}</div>`};
-T.settings=()=>`<div class="card"><b>Seu save</b><small style="color:var(--mut);display:block">${dTxt(S.D)} · ${num(S.fans)} fãs · ${money(S.money)} · ${S.albums.length} álbuns · ${S.grammys} Grammys</small></div>
+T.settings=()=>`${accCard()}<div class="card"><b>Seu save</b><small style="color:var(--mut);display:block">${dTxt(S.D)} · ${num(S.fans)} fãs · ${money(S.money)} · ${S.albums.length} álbuns · ${S.grammys} Grammys</small></div>
  <div class="list" style="margin-top:10px"><button class="row press" data-x="sexp"><div class="tx"><b>Exportar save</b><small>Copia o progresso inteiro (código JSON) para levar a outro aparelho ou ao sistema novo</small></div></button>
  <button class="row press" data-x="simp"><div class="tx"><b>Importar save</b><small>Cola um save exportado e continua de onde parou</small></div></button>
  <button class="row press" data-x="sreset"><div class="tx"><b>Recomeçar do zero</b><small>Apaga o progresso deste aparelho e da nuvem</small></div></button></div>
- <p class="hint" style="margin-top:12px">O save também fica guardado na sua conta e é recuperado sozinho quando você abre o jogo.</p>`;
+ <p class="hint" style="margin-top:12px">${ACC?'O save fica guardado na sua conta e é recuperado sozinho quando você abre o jogo.':'Sem conta, o save fica só neste navegador.'}</p>`;
 function exportSave(){const txt=JSON.stringify(S);
  $('sbox').innerHTML=`<div class="grab"></div><div class="who">Exportar save</div><h2>Código do seu save</h2><p>${num(txt.length)} caracteres. Copie e guarde num arquivo .json.</p><textarea class="field" id="sxt" style="min-height:220px;padding:12px;font-size:12px" readonly>${esc(txt)}</textarea><div class="ch"><button class="btn press" data-x="scopy">Copiar</button><button class="btn g press" data-x="close">Fechar</button></div>`;sheetCb=null;$('sheet').classList.add('on')}
 function importSheet(){$('sbox').innerHTML=`<div class="grab"></div><div class="who">Importar save</div><h2>Cole o código do save</h2><p>O progresso atual será substituído.</p><textarea class="field" id="sit" style="min-height:220px;padding:12px;font-size:12px" placeholder='{"v":3,...}'></textarea><div class="ch"><button class="btn press" data-x="sgo">Importar</button><button class="btn g press" data-x="close">Cancelar</button></div>`;sheetCb=null;$('sheet').classList.add('on')}
@@ -1894,6 +1919,7 @@ function run(n){
  if(AI&&!S.over&&S.D>3&&S.fans>=100&&Math.random()<0.35)setTimeout(aiFeed,1500);
  if(AI&&!stopped&&!S.over&&S.D>5){const p=Math.min(0.8,0.2+d*0.03);if(Math.random()<p)setTimeout(aiEvent,600);else if(Math.random()<0.55)setTimeout(aiPing,900)}
 }
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='acce'||e.target.id==='accp')){e.preventDefault();accAct('login')}});
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-x]');if(!b||b.disabled)return;
  const [k,a,c]=b.dataset.x.split(':');
@@ -1925,6 +1951,7 @@ document.addEventListener('click',e=>{
  if(k==='doc')return reqDoc(a);
  if(k==='pbuy')return buyProp(a);
  if(k==='pcat'){ui.pcat=a;return render()}
+ if(k==='acc')return accAct(a);
  if(k==='sexp')return exportSave();
  if(k==='scopy'){const t=$('sxt');t.select();try{navigator.clipboard.writeText(t.value).then(()=>toast('Copiado','Cole num arquivo .json','clip'),()=>{})}catch(e){}return}
  if(k==='simp')return importSheet();
@@ -1981,16 +2008,8 @@ function intro(){sheet({who:'Prólogo',t:'Um quarto, um celular e uma voz',x:'Ma
 /* ---------- INÍCIO ---------- */
 unlocks();render();
 if(isNew)intro();
-(async()=>{
- try{if(window.claude&&window.claude.use){
-  claude.use('sample').then(s=>{if(s){AI=s;render()}}).catch(()=>{});
-  const db=await claude.use('db'),user=await claude.use('user');
-  if(db&&user){const id=await user.id();const ref=db.collection('data/users/'+id).doc('save');
-   const snap=await ref.get();
-   if(snap.exists){const d=snap.data();if(d&&d.json&&(d.at||0)>(S.savedAt||0)){try{const x=JSON.parse(d.json);if(x&&x.v===3){S=migrate(x);$('sheet').classList.remove('on');render();toast('Jogo recuperado','Progresso salvo na nuvem','spark')}}catch(e){}}}
-   cloud=ref;if(!snap.exists||!snap.data()?.json)save();
-  }}}catch(e){}
-})();
+/* ---------- CONTA E SAVE NA NUVEM ---------- */
+(async()=>{try{const me=await accApi('/api/me');ACC=me.user;if(ACC){await cloudSync();render()}}catch(e){}})();
 }
 
 </script>

@@ -2,14 +2,16 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: "standalone",
+  serverExternalPackages: ["mysql2"],
   async rewrites() {
     return [{ source: "/", destination: "/index.html" }];
   },
   async headers() {
+    const noCache = [{ key: "Cache-Control", value: "no-cache" }];
     return [
-      { source: "/", headers: [{ key: "Cache-Control", value: "no-cache" }] },
-      { source: "/index.html", headers: [{ key: "Cache-Control", value: "no-cache" }] },
-      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] },
+      { source: "/", headers: noCache },
+      { source: "/index.html", headers: noCache },
+      { source: "/sw.js", headers: noCache },
     ];
   },
 };
