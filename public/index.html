@@ -223,6 +223,25 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .gmap .leaflet-control-layers-expanded{padding:8px 12px}
 .gmap .leaflet-control-layers label{min-height:32px;display:flex;align-items:center}
 .cph>div{min-width:0;flex:1}.cph .ctag{flex-shrink:0;white-space:nowrap}
+/* painel de empresário (tela 2) */
+.pnl{background:var(--s1);margin:-6px -16px 16px;padding:14px 18px 18px;border-radius:0 0 26px 26px}
+.pnlh{display:flex;justify-content:space-between;color:var(--mut);font-size:12.5px;margin-bottom:12px}
+.pnli{display:flex;gap:14px;align-items:center}
+.pnlav{width:76px;height:76px;flex:none;border-radius:22px;display:grid;place-items:center;font:34px Righteous,sans-serif;color:#fff;background:linear-gradient(135deg,#ff3d7f,#7c5cff)}
+.pnli h1{font:26px Righteous,sans-serif;margin:0}.pnli p{margin:2px 0 8px;color:var(--mut);font-size:13.5px}
+.ppills{display:flex;gap:6px;flex-wrap:wrap}.ppill{font-size:12px;padding:4px 10px;border-radius:99px;font-weight:500}
+.ppill.ok{background:#22c55e1f;color:var(--ok)}.ppill.gold{background:#ffc93c1f;color:var(--gold)}.ppill.pink{background:#ff3d7f1f;color:var(--pink)}
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pbox{background:var(--s1);border-radius:18px;padding:12px 14px;min-width:0}
+.pbox small{color:var(--mut);font-size:12.5px;display:block}.pbox b{display:block;font:24px Righteous,sans-serif;margin:4px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pbox b.sm{font:600 15px Poppins,sans-serif;margin:6px 0 4px}.pbox b.gold{color:var(--gold)}.pbox b.pink{color:var(--pink)}
+.pbox em{font-style:normal;font-size:12px;color:var(--mut)}.pbox em.ok{color:var(--ok)}.pbox em.neg{color:var(--pink)}
+.psec{display:flex;justify-content:space-between;align-items:baseline;margin:20px 0 10px}.psec h2{font-size:17px;margin:0}.psec span{color:var(--pink);font-size:13px;font-weight:600}
+.prow{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--s1);border-radius:16px;padding:12px 14px;margin-bottom:8px;min-height:56px}
+.prow>i{width:9px;height:9px;border-radius:50%;flex:none}.prow>i.pink{background:var(--pink)}.prow>i.gold{background:var(--gold)}.prow>i.blue{background:#7c7cff}.prow>i.ok{background:var(--ok)}
+.prow p{flex:1;margin:0;min-width:0}.prow b{display:block;font-size:14px}.prow small{display:block;color:var(--mut);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prow .i{width:18px;height:18px;color:var(--mut);flex:none}
+.pbtns{display:grid;grid-template-columns:1.4fr 1fr;gap:8px;margin:12px 0 18px}
 
 /*@end:home.css*/
 /*@mod:turne.css*/
@@ -834,12 +853,11 @@ function crCard(){const c=S.crisis;if(!c)return '';const left=c.until-S.D;
 /* ---------- LAYOUT PRINCIPAL: LINHA DO TEMPO (tela 1) + MAPA COMO ABA (tela 3) ---------- */
 // Abas: Vida (linha do tempo), Mapa, Estúdio e Pessoas (abrem os apps) e Mais (o painel antigo
 // com todos os apps). A barra de tempo continua embaixo.
-const TABS=[{id:'vida',n:'Vida',ic:'calendar'},{id:'mapa',n:'Mapa',ic:'plane'},{id:'studio',n:'Estúdio',ic:'mic',app:1},{id:'msg',n:'Pessoas',ic:'msg',app:1},{id:'mais',n:'Mais',ic:'plus'}];
+const TABS=[{id:'vida',n:'Vida',ic:'calendar'},{id:'mapa',n:'Mapa',ic:'plane'},{id:'studio',n:'Estúdio',ic:'mic',app:1},{id:'msg',n:'Pessoas',ic:'msg',app:1},{id:'mais',n:'Painel',ic:'chart'}];
 function renderHome(){
  const tab=ui.tab||'vida';$('phone').classList.toggle('inapp',!!ui.app);{const dk=document.querySelector('.dock');if(dk)$('phone').style.setProperty('--dk',dk.offsetHeight+'px')}
- if(tab==='mais')renderHomeOld();
- else{$('sbDate').textContent=dTxt(S.D);$('sbMoney').textContent=money(S.money);$('sbMoney').className=S.money<0?'neg':'';
-  $('home').innerHTML=tab==='mapa'?mapView():vidaView();if(tab==='mapa')geoMount()}
+ {$('sbDate').textContent=dTxt(S.D);$('sbMoney').textContent=money(S.money);$('sbMoney').className=S.money<0?'neg':'';
+  $('home').innerHTML=tab==='mapa'?mapView():tab==='mais'?painelView():vidaView();if(tab==='mapa')geoMount()}
  $('tabs').innerHTML=TABS.map(t=>{const bd=t.app?badgeFor(t.id):0;return `<button class="press${tab===t.id?' on':''}" data-x="tab:${t.id}" ${tab===t.id?'aria-current="page"':''}>${ic(t.ic)}<span>${t.n}</span>${bd?`<i class="badge">${bd>99?'99+':bd}</i>`:''}</button>`}).join('');
 }
 function tabAct(id){
@@ -874,6 +892,37 @@ function vidaView(){
  <p class="vday">${esc(dTxt(S.D).split(' · ')[0])}</p>
  ${items.join('')||'<p class="hint">Dia tranquilo. Monte a agenda e viva mais uns dias.</p>'}
  ${ev.length?`<p class="vday" style="margin-top:18px">O que aconteceu</p><div class="vlog">${ev.map(n=>`<button class="press" data-x="${n.app&&S.apps[n.app]?'open:'+n.app:'open:notif'}"><small>${dShort(n.D).replace(/, ano \d+/,'')}</small><span><b>${esc(n.t)}</b>${n.d?' · '+esc(n.d):''}</span></button>`).join('')}</div>`:''}`;
+}
+/* --- Painel de empresário (tela 2) --- */
+function painelView(){
+ const wk=S.wk||{f0:S.fans,m0:S.money},df=S.fans-wk.f0,dm=S.money-wk.m0,sg=v=>v>=0?'+':'−';
+ const ch=chartList(false),pos=ch.findIndex(x=>x.me),top=pos>=0?ch[pos]:null;
+ const ph=PH[S.phase],hyT=S.hype>=85?'No auge':S.hype>=65?'Em alta':S.hype>=40?'Morno':'Esfriando';
+ const pend=[];
+ if(S.crisis){const c=S.crisis,l=c.until-S.D;pend.push(['pink',esc(c.t),(l<=0?'Prazo hoje':'Prazo em '+l+' dia'+(l>1?'s':''))+' · nível '+c.lvl,'cr:open'])}
+ if(S.iask)pend.push(['pink','O Iago quer falar com você',esc((S.iask.msgs[0]||'').slice(0,60)),'open:iago']);
+ S.deals.filter(d=>d.st==='sched'&&d.D-S.D<=7).sort((a,b)=>a.D-b.D).slice(0,3).forEach(d=>{const n=d.D-S.D,c=d.acc&&d.acc.city||d.g&&d.g.city,tv=c&&needTravel(c)&&!inCity(c,d.D);
+  pend.push([tv?'pink':'gold',esc(d.t),(n<=0?'Hoje':n===1?'Amanhã':'Em '+n+' dias')+(c?' · '+esc(c):'')+(tv?' · precisa viajar':''),'open:deals'])});
+ S.inv.filter(i=>!i.dl||i.dl>=S.D).slice(0,2).forEach(i=>pend.push(['gold','Convite: '+esc((INV[i.k]||{}).t||'evento'),i.dl?'responder até '+dShort(i.dl):'Convites','open:invites']));
+ const nl=S.leads.filter(l=>l.st==='novo');if(nl.length&&S.apps.mail)pend.push(['blue',nl.length+' contato'+(nl.length>1?'s':'')+' esperando e-mail',esc([...new Set(nl.map(l=>l.city))].slice(0,4).join(', '))+(nl.length>4?'…':''),'open:mail']);
+ allCT().filter(c=>S.known[c.id]&&(S.unread[c.id]||0)>0).slice(0,3).forEach(c=>{const th=S.th[c.id]||[],m=th[th.length-1];pend.push(['ok',esc(c.n)+(c.id==='iago'?' mandou mensagem':''),m?esc(m.t.slice(0,60)):'Mensagem nova','openchat:'+c.id])});
+ if(S.tour&&S.tour.st==='plan'){const T=S.tour,miss=(T.concept||[]).filter(x=>!x.ok&&!x.cut).length;if(miss)pend.push(['gold',esc(T.name)+': '+miss+' ideia'+(miss>1?'s':'')+' sem fornecedor','Estreia em '+(T.start-S.D)+' dias','open:tour'])}
+ const pill=(t,v,c)=>`<span class="ppill ${c}">${t} ${v}</span>`;
+ return `<div class="pnl"><div class="pnlh"><small>Escritório · Anthony</small><small>${esc(dTxt(S.D))}</small></div>
+ <div class="pnli"><div class="pnlav" aria-hidden="true">I</div><div><h1>Iago</h1><p>${age()} anos · Fase ${S.phase+1} · ${esc(ph.n)}</p><div class="ppills">${pill('Humor',Math.round(S.mood),S.mood>=50?'ok':'pink')}${pill('Energia',Math.round(S.energy),'gold')}${pill('Vocal',Math.round(S.vocal||0),'pink')}</div></div></div></div>
+ <div class="pgrid">
+  <div class="pbox"><small>Fãs</small><b>${fanTxt(S.fans)}</b><em class="${df>=0?'ok':'neg'}">${sg(df)}${fanTxt(Math.abs(df))} na semana</em></div>
+  <div class="pbox"><small>Caixa</small><b class="gold">${money(S.money)}</b><em>${sg(dm)}${money(Math.abs(dm))} na semana</em></div>
+  <div class="pbox"><small>Hype</small><b class="pink">${Math.round(S.hype)}</b><em>${hyT}</em></div>
+  <div class="pbox"><small>${top?'Nº '+(pos+1)+' nas paradas':'Paradas'}</small><b class="sm">${top?esc(top.t):'Nada lançado ainda'}</b><em>${top?fanTxt(top.s)+' streams/sem':'Grave no Estúdio'}</em></div>
+ </div>
+ <div class="psec"><h2>Pendências</h2><span>${pend.length?pend.length+' aberta'+(pend.length>1?'s':''):'nenhuma'}</span></div>
+ ${pend.map(p=>`<button class="prow press" data-x="${p[3]}"><i class="${p[0]}"></i><p><b>${p[1]}</b><small>${p[2]}</small></p>${ic('fwd')}</button>`).join('')||'<p class="hint">Tudo em dia. Monte a agenda ou viva mais uns dias.</p>'}
+ <div class="pbtns"><button class="btn press" data-x="open:agenda">Agenda da semana</button><button class="btn g press" data-x="open:iago">Ficha do Iago</button></div>
+ <div class="goals"><b>Objetivos</b>${activeGoals().map(g=>{const pr=cl(g.p(S),0,1);return `<div class="goal"><div><span>${g.t}</span><small>${g.d}</small></div><div class="meter"><i style="transform:scaleX(${pr})"></i></div></div>`}).join('')||'<small>Todos concluídos. Lenda.</small>'}</div>
+ <div class="psec"><h2>Todos os apps</h2></div>
+ <div class="grid">${APPS.filter(a=>S.apps[a.id]).map(a=>{const bd=badgeFor(a.id),nw=a.f>0&&S.D-S.apps[a.id]<10;
+  return `<button class="app press${nw?' fresh':''}" data-x="open:${a.id}"><div class="ic" style="background:${a.c}">${ic(a.ic)}</div><span>${a.n}</span>${bd?`<i class="badge">${bd>99?'99+':bd}</i>`:nw?'<i class="badge new">novo</i>':''}</button>`}).join('')}</div>`;
 }
 /* --- Mapa do mundo (tela 3) --- */
 const MAPXY={'Los Angeles':[48,205],'Toronto':[150,150],'Nova York':[178,182],'Miami':[140,240],'Cidade do México':[78,262],'Medellín':[122,302],'Bogotá':[150,318],'Manaus':[160,368],'Santarém':[188,362],'Belém':[222,356],'Fortaleza':[268,372],'Imperatriz':[236,392],'Marabá':[206,408],'Recife':[292,412],'Palmas':[214,444],'Salvador':[272,452],'Brasília':[226,474],'Belo Horizonte':[252,494],'Rio de Janeiro':[270,516],'São Paulo':[236,522],'Porto Alegre':[214,552],'Santiago do Chile':[150,536],'Buenos Aires':[186,556],'Lisboa':[238,132],'Madri':[262,142],'Londres':[268,82],'Paris':[298,104],'Seul':[340,176],'Tóquio':[368,192],'Sydney':[356,478]};
