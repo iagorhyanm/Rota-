@@ -147,7 +147,7 @@ function tClose(cat,i){const T=S.tour,s=tScen(cat)[+i];if(!s)return;const first=
 function tCrew(k){const r=TROLES.find(x=>x.k===k),c=TCAND[k];
  $('sbox').innerHTML=`<div class="grab"></div><div class="who">Equipe da turnê</div><h2>${r.n}</h2><p>Três indicações. Abra a conversa e negocie o salário por mês.</p><div class="list">${c.map((x,i)=>{const sal=Math.round(r.s*[1,.7,1.25][i]*fameM()/1000)*1000;return `<button class="row press" data-x="tcc:${k}:${i}"><div class="tx"><b>${esc(x[0])}</b><small>${esc(x[1])} · ${esc(x[2])}${x[3]?' · <span class="pink">'+esc(x[3])+'</span>':''} · ${T$(sal)}/mês</small></div></button>`}).join('')}</div><div class="ch"><button class="btn g press" data-x="close">Fechar</button></div>`;
  sheetCb=null;$('sheet').classList.add('on')}
-function tHire(k,i){const T=S.tour,r=TROLES.find(x=>x.k===k),x=TCAND[k][+i],of=(T.coffer||{})[k+':'+i],sal=of&&of.st==='agreed'?of.sal:tAsk(k,+i),c=T.crew.find(y=>y.k===k);if(c.st==='contratado')return;ui.tsub=null;
+function tHire(k,i){const T=S.tour,r=TROLES.find(x=>x.k===k),x=TCAND[k][+i],of=(T.coffer||{})[k+':'+i],sal=of&&of.st!=='walked'?of.sal:tAsk(k,+i),c=T.crew.find(y=>y.k===k);if(c.st==='contratado')return;ui.tsub=null;
  Object.assign(c,{st:'contratado',n:x[0],cv:x[1],pers:x[2],hist:x[3],sal,from:S.D});T.paidSal[k]=S.D;S.money-=sal;S.L.outros=(S.L.outros||0)-sal;
  $('sheet').classList.remove('on');toast('Contratado(a)',`${x[0]} · ${r.n} · ${T$(sal)}/mês`,'users');remember('iago',`Anthony contratou ${x[0]} como ${r.n.toLowerCase()} da turnê`);note(`Turnê: ${x[0]} contratado(a)`,'tour',r.n);save();render()}
 /* equipe negociada no chat */
