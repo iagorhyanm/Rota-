@@ -556,13 +556,15 @@ const GCHART=[['Velvet Orbit','Cat Monroe'],['No Speed Limit Love','Jay Reyes & 
 const CAT_ST=['Não se conhecem','Conhecidos','Amigos','Ficando','Namorando','Noivos','Casados','Ex'];
 
 /* ---------- ESTADO ---------- */
-const KEY='dqam-save-v3';
+const SLOT=(()=>{let n=1;try{n=+localStorage.getItem('dqam-slot')||1}catch(e){}return n>=1&&n<=3?n:1})();
+const slotKey=n=>n===1?'dqam-save-v3':'dqam-save-v3-s'+n;
+const KEY=slotKey(SLOT);
 const fresh=()=>({v:3,D:1,money:800,fans:12,hype:5,energy:80,mood:70,bond:70,vocal:20,comp:10,stage:10,rep:5,
  songs:[],tracks:[],albums:[],credits:[],grammys:0,team:{},studio:false,label:false,plan:['vocal','post','show'],log:[],flags:{},zero:0,phase:0,over:false,last:null,ti:0,
  mls:[],notes:[],feed:[],inv:[],th:{},unread:{},rel:{iago:80,mae:85,pai:45,helena:80,victor:65,carla:70},known:{iago:1,mae:1,pai:1,helena:1,victor:1,carla:1},apps:{},cd:{},ach:{},L:{},dined:0,uid:1,
  dyn:[],fx:[],q:[],mq:[],nb:0,seen:{},deals:[],reports:[],en:15,leads:[],mail:[],leadq:[],docs:{},own:{},trip:null,boost:{},cat:{st:0,since:0,pub:0},wk:{f0:12,m0:800,msgs:[]},etoile:0,ended:''});
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
-if((!S||S.v!==3)&&window.BUNDLED_SAVE&&window.BUNDLED_SAVE.v===3){const base=fresh(),x=window.BUNDLED_SAVE;for(const k in base)if(x[k]===undefined)x[k]=base[k];S=migrate(x)}
+if((!S||S.v!==3)&&SLOT===1&&window.BUNDLED_SAVE&&window.BUNDLED_SAVE.v===3){const base=fresh(),x=window.BUNDLED_SAVE;for(const k in base)if(x[k]===undefined)x[k]=base[k];S=migrate(x)}
 let isNew=!S||S.v!==3;if(isNew)S=fresh();
 function migrate(x){if(!x.known.helena){x.known.helena=1;x.known.victor=1;x.rel.helena=80;x.rel.victor=65}if(!x.flags.anth){x.flags.anth=1;for(const k in x.th){if(k==='victor')continue;x.th[k].forEach(m=>{if(m.f==='t')m.t=m.t.replace(/\bVictor\b/g,'Anthony')})}}x.dyn=x.dyn||[];x.fx=x.fx||[];x.q=x.q||[];x.mq=x.mq||[];x.nb=x.nb||0;x.seen=x.seen||{};x.deals=x.deals||[];x.reports=x.reports||[];x.leads=x.leads||[];x.mail=x.mail||[];x.leadq=x.leadq||[];x.docs=x.docs||{};x.own=x.own||{};x.boost=x.boost||{};if(x.en==null)x.en=15;if(!x.flags.rw){x.flags.rw=1;const M={"Golden Hour": "Hora Dourada do Tocantins", "Midnight Drive": "Northbound Heart", "Paper Hearts": "Ribbon Lights", "Gravity": "Tide of You", "Satellite": "Static Love", "Afterglow": "Glass Rooftops", "Run Back": "Summer in Marabá", "Fireworks": "Neon Ribeirinho", "Primeira Vez": "Primeira Vez na Orla", "Vinil": "Vinil da Folha 28", "Telhado": "Telhado de Zinco", "Hoje Não": "Hoje Não, Marabá", "Madrugada Azul": "Madrugada Azul do Pará"};const fix=t=>{if(typeof t!=='string')return t;for(const k in M)t=t.split(k).join(M[k]);return t};(x.songs||[]).forEach(o=>o.t=fix(o.t));(x.tracks||[]).forEach(o=>o.t=fix(o.t));(x.credits||[]).forEach(o=>o.t=fix(o.t));(x.feed||[]).forEach(o=>o.t=fix(o.t));for(const k in x.th)x.th[k].forEach(m=>m.t=fix(m.t))}return x}
 S=migrate(S);
@@ -1200,18 +1202,56 @@ function tourAct(k,a,b){
 function tourCard(){if(S.tprop){const p=S.tprop;return `<button class="vcard press" data-x="tprop:open"><p class="vk pink">Proposta de turnê · responder até ${dShort(p.dl)}</p><b>${esc(p.n)}, ${esc(p.co)}</b><small>${p.dn} datas · ${esc(REG[p.reg].n)} · garantia de ${T$(p.guar)}</small></button>`}if((S.tour&&S.tour.st!=='done')||S.phase<2)return '';return `<button class="vcard press" data-x="tnew"><p class="vk gold">Ideia</p><b>Montar uma turnê</b><small>Datas, conceito do Iago, equipe, fornecedores e orçamento</small></button>`}
 
 /*@end:turne.js*/
+/*@mod:saves.js*/
+/* ---------- VÁRIOS SAVES (3 espaços) + MEMÓRIA DE LONGO PRAZO POR CAPÍTULO ---------- */
+// Cada espaço tem seu save local (localStorage) e, com conta, seu save na nuvem (/api/save?slot=N).
+// Trocar de espaço salva o atual e recarrega a página já no outro.
+function slotPeek(n){try{const x=JSON.parse(localStorage.getItem(slotKey(n))||'null');return x&&x.v===3?{D:x.D,fans:x.fans,money:x.money,at:x.savedAt||0}:null}catch(e){return null}}
+function slotsCard(){
+ if(ACC&&!ui.slotCloud&&!ui.slotLoading){ui.slotLoading=1;accApi('/api/save?list=1').then(r=>{ui.slotCloud=r.slots||{};ui.slotLoading=0;if(ui.app==='settings')render()}).catch(()=>{ui.slotLoading=0})}
+ const rows=[1,2,3].map(n=>{const l=n===SLOT?{D:S.D,fans:S.fans,money:S.money}:slotPeek(n),c=ui.slotCloud&&ui.slotCloud[n],x=l||c,cur=n===SLOT;
+  const sub=x?`${dTxt(x.D)} · ${num(x.fans)} fãs · ${money(x.money)}${!l&&c?' · só na nuvem':''}`:'Vazio';
+  const act=cur?'<em class="okc" style="font-style:normal;font-size:13px">Jogando</em>':x?`<button class="btn press" data-x="slot:go:${n}" style="min-width:84px">Jogar</button>`:`<button class="btn g press" data-x="slot:new:${n}" style="min-width:84px">Usar</button>`;
+  return `<div class="row"><div class="tx"><b>Espaço ${n}</b><small>${esc(sub)}</small></div>${act}</div>`}).join('');
+ return `<div class="sec" style="font-size:14px;margin:4px 0 8px">Saves</div><div class="list" style="margin-bottom:10px">${rows}</div>`}
+function slotAct(a,n){n=+n;if(!(n>=1&&n<=3)||n===SLOT)return;
+ if(a==='go'){save();localStorage.setItem('dqam-slot',String(n));location.reload();return}
+ if(a==='new'){sheet({who:`Espaço ${n}`,t:'Como começar este save?',x:'Você pode começar uma carreira nova do primeiro dia em Marabá ou copiar o save que está jogando agora (o original continua no espaço '+SLOT+').',
+  ch:[{l:'Carreira nova',f:()=>{const x=fresh();x.savedAt=Date.now();localStorage.setItem(slotKey(n),JSON.stringify(x));save();localStorage.setItem('dqam-slot',String(n));location.reload()}},
+      {l:'Copiar o save atual',f:()=>{save();const x=JSON.parse(JSON.stringify(S));x.savedAt=Date.now();localStorage.setItem(slotKey(n),JSON.stringify(x));localStorage.setItem('dqam-slot',String(n));location.reload()}},
+      {l:'Cancelar',f:()=>{}}]})}}
+/* memória: a cada 60 dias de jogo vira um capítulo resumido, e os resumos vão para a IA */
+const MEMO_EVERY=60;
+function memoDay(){
+ if(S.memoAt===undefined){S.memoAt=S.D;S.memo=S.memo||[];return}
+ if(S.D-S.memoAt<MEMO_EVERY||ui.memoBusy)return;
+ const D0=S.memoAt,D1=S.D;S.memoAt=S.D;
+ const ev=S.notes.filter(n=>n.D>=D0&&n.D<D1).reverse().map(n=>`${dShort(n.D)}: ${n.t}${n.d?' ('+n.d+')':''}`).slice(-40);
+ const cr=(S.credits||[]).filter(c=>c.D>=D0&&c.D<D1).map(c=>c.t||c.n).filter(Boolean).slice(-10);
+ const mem=Object.entries(S.mem||{}).flatMap(([k,v])=>v.filter(x=>x).slice(-3).map(x=>k+': '+x)).slice(-12);
+ const local=()=>{const top=[...cr,...ev.map(x=>x.split(': ').slice(1).join(': '))].slice(0,6);return top.length?top.join('; ')+'.':'Meses tranquilos, sem grandes acontecimentos.'};
+ const push=t=>{S.memo=S.memo||[];S.memo.push({D0,D1,t:String(t).slice(0,600),fans:S.fans,money:S.money});if(S.memo.length>60)S.memo.splice(0,S.memo.length-60)};
+ if(!AI||(!ev.length&&!cr.length)){push(local());return}
+ ui.memoBusy=1;
+ AI.json(`${WORLD}\n\nResuma este capítulo da carreira (de ${dShort(D0)} a ${dShort(D1)}) em 2 a 4 frases, em português do Brasil, como um narrador que lembra dos fatos que importam para o futuro: promessas, brigas, conquistas, dívidas, quem ajudou e quem atrapalhou. Use nomes. Fatos:\n${ev.join('\n')}${cr.length?'\nMarcos: '+cr.join('; '):''}${mem.length?'\nMemórias dos personagens: '+mem.join(' | '):''}\nFãs agora: ${num(S.fans)}. Caixa: ${money(S.money)}.\nResponda SOMENTE com JSON: {"summary":"texto"}`,{modelTier:'quick',cache:false})
+  .then(o=>push(o&&typeof o.summary==='string'&&o.summary.trim()?o.summary:local())).catch(()=>push(local())).finally(()=>{ui.memoBusy=0;save()});
+}
+function memoCtx(){const m=(S.memo||[]).slice(-6);return m.length?`\nMemória da carreira (capítulos anteriores, do mais antigo ao mais recente): ${m.map(x=>`[${dShort(x.D0)} a ${dShort(x.D1)}] ${x.t}`).join(' ')}`:''}
+
+/*@end:saves.js*/
 /* ---------- CONTA (save na nuvem, servidor próprio) ---------- */
 let ACC=null;
-const CLOUD={set:d=>fetch('/api/save',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(d),keepalive:d.json.length<60000}).then(r=>{if(!r.ok)throw new Error('save '+r.status)})};
+const CLOUD={set:d=>fetch('/api/save?slot='+SLOT,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(d),keepalive:d.json.length<60000}).then(r=>{if(!r.ok)throw new Error('save '+r.status)})};
 async function accApi(path,body){
  const r=await fetch(path,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{});
  let j={};try{j=await r.json()}catch(e){}
  if(!r.ok)throw new Error(j.error||'Sem conexão. Tente de novo.');return j}
 async function cloudSync(){
- const r=await accApi('/api/save');let x=null;
+ const r=await accApi('/api/save?slot='+SLOT);let x=null;
  if(r.json){try{x=JSON.parse(r.json)}catch(e){}}
  if(x&&x.v===3&&(r.at||0)>(S.savedAt||0)){
   const usar=()=>{S=migrate(x);unlocks();cloud=CLOUD;toast('Save da nuvem carregado',dTxt(S.D)+' · '+num(S.fans)+' fãs','spark')};
+  if(!S.savedAt||(S.D<=1&&!S.notes.length)){usar();render();return}
   sheet({who:'Save na nuvem',t:'Qual save você quer usar?',x:`<b>Na nuvem:</b> ${dTxt(x.D)} · ${num(x.fans)} fãs · ${money(x.money)}<br><b>Neste aparelho:</b> ${dTxt(S.D)} · ${num(S.fans)} fãs · ${money(S.money)}<br><br>O outro é substituído.`,ch:[{l:'Usar o da nuvem',f:usar},{l:'Manter o deste aparelho',f:()=>{cloud=CLOUD}}]});
  }else{cloud=CLOUD;save()}
 }
@@ -1229,7 +1269,8 @@ let AI={json:async(p)=>{const r=await fetch('/api/ai',{method:'POST',headers:{'c
 
 /* ---------- UTIL ---------- */
 const rnd=(a,b)=>a+Math.random()*(b-a);
-const pick=a=>a[Math.floor(Math.random()*a.length)];
+const hs=t=>{let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return (h>>>0).toString(36)};
+const pick=a=>{if(a.length>1&&typeof a[0]==='string'&&a[0].length>=24&&typeof S==='object'&&S){const sd=(S.said=S.said||{}),ok=a.filter(x=>!(S.D-(sd[hs(x)]??-1e9)<60)),src=ok.length?ok:a,c=src[Math.floor(Math.random()*src.length)];sd[hs(c)]=S.D;return c}return a[Math.floor(Math.random()*a.length)]};
 const cl=(v,a=0,b=100)=>Math.max(a,Math.min(b,v));
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nf=new Intl.NumberFormat('pt-BR',{notation:'compact',maximumFractionDigits:1});
@@ -1327,7 +1368,7 @@ function day(auto,live){
  if(!stop&&Math.random()<0.02){const ev=pickEvent();if(ev){sheet(ev);stop=true}}
  if(!stop&&catTick())stop=true;
  if(wd===6&&weekEnd())stop=true;
- if(iaDay())stop=true;if(crDay())stop=true;if(tourDay())stop=true;
+ if(iaDay())stop=true;if(crDay())stop=true;memoDay();if(tourDay())stop=true;
  S.D++;
  if(ending())stop=true;
  return stop;
@@ -1606,7 +1647,7 @@ function send(cid,i){
 }
 
 /* ---------- IA: mensagens livres e imprevistos ---------- */
-function ctx(){return ctx0()+ctxMore()}
+function ctx(){return ctx0()+ctxMore()+memoCtx()}
 function ctx0(){
  const c=S.cat;
  return `Capítulo atual: ${['1, O garoto de Marabá (início humilde, cena local)','2, Marabá descobre o Iago (primeiros singles, cena regional)','3, A consolidação (Brasil inteiro, primeiro álbum; COMEÇAM AS PROPOSTAS INTERNACIONAIS: artistas latinos, Miami, festivais fora do Brasil)','4, Além da música (fama mundial, cinema e TV)','5, A superestrela global (estádios, recordes)'][S.phase]}. Data no jogo: ${dTxt(S.D)}. Iago tem ${age()} anos${age()<18?' (MENOR DE IDADE: nada de romance ou conteúdo adulto envolvendo ele)':''}. Fase: ${PH[S.phase].n}. Fãs: ${num(S.fans)}. Dinheiro: ${money(S.money)}. Inglês do Iago: ${Math.round(S.en)}/100 (${enLabel(S.en)}). Humor do Iago: ${Math.round(S.mood)}/100 (${moodLabel(S.mood)}). Energia: ${Math.round(S.energy)}. Relação Anthony-Iago: ${Math.round(S.bond)}. Reputação: ${Math.round(S.rep)}. Hype: ${Math.round(S.hype)}. Gravadora: ${S.label?'Nova Records':'independente'}. Álbuns: ${S.albums.map(a=>a.n).join(', ')||'nenhum'}. Últimos singles: ${S.tracks.filter(t=>t.out).slice(-3).map(t=>t.t).join(', ')||'nenhum'}. Cat Monroe: ${S.known.cat?CAT_ST[c.st]:'ainda não conhece'}. Acontecimentos recentes: ${S.mls.slice(0,4).map(m=>m.t).join('; ')||'nada marcante'}. Créditos: ${S.credits.slice(-4).map(x=>x.t).join('; ')||'nenhum'}. Acontecendo agora: ${actFx().map(x=>x.t).join('; ')||'nada especial'}. Shows marcados: ${S.deals.filter(d=>d.k==='gig'&&d.st==='sched').map(d=>d.t+' em '+dShort(d.D)).join('; ')||'nenhum'}. Documentos prontos: ${Object.keys(S.docs).filter(docOk).map(k=>DOCS[k].n).join(', ')||'nenhum'}. ${S.trip&&S.trip.until>S.D?'Em viagem em '+S.trip.city+'.':''} Patrimônio: ${Object.keys(S.own).map(k=>PROPS.find(p=>p.id===k)?.n).filter(Boolean).join(', ')||'nenhum'}. Manchetes recentes: ${S.notes.slice(0,6).map(n=>n.t+(n.d?' ('+n.d+')':'')).join('; ')}.`;
@@ -1763,7 +1804,8 @@ async function aiPing(){
 }
 
 /* ---------- v0.5: SEM REPETIÇÃO ---------- */
-function pl(key,arr){S.used=S.used||{};const u=S.used[key]||[];let c=arr.map((_,i)=>i).filter(i=>!u.includes(i));if(!c.length)c=arr.map((_,i)=>i);const i=pick(c);u.push(i);while(u.length>Math.max(1,Math.min(arr.length-1,10)))u.shift();S.used[key]=u;return arr[i]}
+function pl(key,arr){S.usedD=S.usedD||{};const u=(S.usedD[key]=S.usedD[key]||{});const ok=arr.map((_,i)=>i).filter(i=>u[i]===undefined||S.D-u[i]>=60);
+ let i;if(ok.length)i=ok[Math.floor(Math.random()*ok.length)];else{i=0;arr.forEach((_,j)=>{if((u[j]??-1e9)<(u[i]??-1e9))i=j})}u[i]=S.D;return arr[i]}
 
 /* ---------- v0.5: OBJETIVOS ---------- */
 const GOALS=[
@@ -2434,7 +2476,8 @@ const tagsFor=(k,s)=>{const T=['#Iago'];if(s)T.push('#'+s.replace(/[^A-Za-zÀ-ú
 function mkPost(k,o={}){
  const s=o.song!==undefined?o.song:sng();let a,h;
  if(o.a){a=o.a;h=o.h||fh(o.a)}else if(PAGES[k]){[a,h]=pick(PAGES[k])}else if(k==='hater'){a='Anônimo';h='@'+pick(['opiniao.sincera','critico_de_sofa','nada.original','verdade_doi','sem.filtro'])}else{a=pick(FN);h=fh(a)}
- const t=o.t||pl('fd_'+k,TPL[k]||TPL.fan)(s);
+ let t=o.t||pl('fd_'+k,TPL[k]||TPL.fan)(s);const dup=x=>S.feed.some(q=>q.t===x&&S.D-q.D<7);
+ for(let n=0;!o.t&&dup(t)&&n<6;n++)t=pick(TPL[k]||TPL.fan)(s);if(dup(t))return null;
  const base=Math.max(3,S.fans*(k==='press'?0.04:k==='meme'?0.06:k==='hater'?0.02:0.012)*rnd(0.3,1.6)*(1+S.hype/100));
  const p={id:S.uid++,D:S.D,k,a,h,t,l:Math.round(base),cm:Math.round(base*rnd(0.02,0.08)),rp:Math.round(base*rnd(0.01,0.05)),tags:o.tags||tagsFor(k,s)};
  if(o.art)p.art=o.art;else if(k!=='hater'&&Math.random()<0.25)p.art=pick(['palco','cidade','celular','festa','casa']);
@@ -2680,7 +2723,7 @@ T.feed=()=>{S.fseen=S.uid;S.feed.forEach(p=>{if(!p.id)p.id=S.uid++;if(!p.k)p.k=p
  ${TT.length?`<div class="sec" style="font-size:13px;margin:12px 0 6px">Em alta</div><div class="chips trend">${TT.map(([t,v])=>`<span>${esc(t)}<em>${num(v)}</em></span>`).join('')}</div>`:''}
  <div class="chips" style="margin:12px 0">${[['all','Para você'],['iago','Perfil do Iago'],['news','Notícias'],['hater','Críticas']].map(([k,n])=>`<button class="press${tab===k?' on':''}" data-x="ftab:${k}">${n}</button>`).join('')}</div>
  <div class="list">${L.map(p=>postHTML(p)).join('')||'<p class="hint">Nada por aqui ainda.</p>'}</div>`};
-T.settings=()=>`${accCard()}<div class="card"><b>Seu save</b><small style="color:var(--mut);display:block">${dTxt(S.D)} · ${num(S.fans)} fãs · ${money(S.money)} · ${S.albums.length} álbuns · ${S.grammys} Grammys</small></div>
+T.settings=()=>`${accCard()}${slotsCard()}<div class="card"><b>Seu save · espaço ${SLOT}</b><small style="color:var(--mut);display:block">${dTxt(S.D)} · ${num(S.fans)} fãs · ${money(S.money)} · ${S.albums.length} álbuns · ${S.grammys} Grammys</small></div>
  <div class="list" style="margin-top:10px"><button class="row press" data-x="sexp"><div class="tx"><b>Exportar save</b><small>Copia o progresso inteiro (código JSON) para levar a outro aparelho ou ao sistema novo</small></div></button>
  <button class="row press" data-x="simp"><div class="tx"><b>Importar save</b><small>Cola um save exportado e continua de onde parou</small></div></button>
  <button class="row press" data-x="sreset"><div class="tx"><b>Recomeçar do zero</b><small>Apaga o progresso deste aparelho e da nuvem</small></div></button></div>
@@ -2781,6 +2824,7 @@ document.addEventListener('click',e=>{
  if(k==='meet')return meetAct(a,c);
  if(k==='ia')return iaAct(a);
  if(k==='cr')return crAct(a);
+ if(k==='slot')return slotAct(a,c);
  if(k==='tab')return tabAct(a);
  if(['tt','tcat','tcat2','tchat','tback','tsend','tsave','tclose','tcrew','thire','tnew','tn','tcc','tcsend','tprop'].includes(k))return tourAct(k,a,c);
  if(k==='city'){ui.city=ui.city===a?null:a;return render()}

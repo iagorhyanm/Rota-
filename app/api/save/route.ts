@@ -1,5 +1,5 @@
 import { getUser } from "@/lib/auth";
-import { execute, queryOne } from "@/lib/db";
+import { execute, query, queryOne } from "@/lib/db";
 
 // Save na nuvem: um JSON por conta e slot. Quem decide o conflito é o cliente (vence o savedAt maior,
 // e o jogo pergunta antes de trocar o save do aparelho pelo da nuvem).
@@ -14,6 +14,21 @@ function slotOf(req: Request) {
 export async function GET(req: Request) {
   const u = await getUser();
   if (!u) return Response.json({ error: "sem login" }, { status: 401 });
+  if (new URL(req.url).searchParams.get("list")) {
+    // Resumo dos 3 espaços (dia, fãs, dinheiro) sem mandar os saves inteiros.
+    const rows = await query<{ slot: number; json: string; saved_at: number | string }>(
+      `SELECT slot, json, saved_at FROM dq_saves WHERE user_id = ?`,
+      [u.id],
+    );
+    const slots: Record<number, { D: number; fans: number; money: number; at: number }> = {};
+    for (const r of rows) {
+      try {
+        const x = JSON.parse(r.json);
+        slots[r.slot] = { D: Number(x.D) || 1, fans: Number(x.fans) || 0, money: Number(x.money) || 0, at: Number(r.saved_at) };
+      } catch {}
+    }
+    return Response.json({ slots });
+  }
   const row = await queryOne<{ json: string; saved_at: number | string }>(
     `SELECT json, saved_at FROM dq_saves WHERE user_id = ? AND slot = ?`,
     [u.id, slotOf(req)],
