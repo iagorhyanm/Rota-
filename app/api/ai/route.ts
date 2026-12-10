@@ -60,17 +60,26 @@ export async function POST(req: Request) {
     return Response.json({ error: "pedido inválido" }, { status: 400 });
   }
 
-  try {
-    const msg = await client.messages.create({
-      model: MODEL,
-      max_tokens: 2000,
-      system: SYSTEM,
-      messages: [{ role: "user", content: prompt }],
-    });
-    const text = msg.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
-    return Response.json(extractJson(text));
-  } catch (e) {
-    console.error("ai:", e instanceof Error ? e.message : e);
-    return Response.json({ error: "falha na IA" }, { status: 502 });
+  // Duas tentativas: se a resposta vier cortada ou sem JSON válido, pede de novo, mais curta.
+  let last = "";
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const msg = await client.messages.create({
+        model: MODEL,
+        max_tokens: 6000,
+        system: attempt ? SYSTEM + " Seja breve nos textos: a resposta anterior ficou longa demais ou malformada." : SYSTEM,
+        messages: [{ role: "user", content: prompt }],
+      });
+      const text = msg.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
+      try {
+        return Response.json(extractJson(text));
+      } catch {
+        last = `JSON inválido (${msg.stop_reason}, ${text.length} caracteres)`;
+      }
+    } catch (e) {
+      last = e instanceof Error ? e.message : String(e);
+    }
   }
+  console.error("ai:", last);
+  return Response.json({ error: "falha na IA" }, { status: 502 });
 }
