@@ -128,6 +128,28 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .mties p{margin:0;font-size:13.5px;line-height:1.45;color:var(--mut)}.mties p b{color:var(--ink)}
 @media (prefers-reduced-motion:reduce){.meet{transition:none}.mb{animation:none}}
 .chips button:disabled{opacity:.4;cursor:not-allowed}
+.iav{background:#3a2f14;color:var(--gold)}
+.mlbl{font-size:11.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin:6px 0 0}
+.mlbl.pink{color:var(--pink)}.mlbl.gold{color:var(--gold)}.mlbl.okc{color:var(--ok)}
+.mbox{border-radius:16px;padding:10px 14px;font-size:14px;line-height:1.45;border:1px solid var(--s3);background:var(--s1)}
+.mbox p{margin:4px 0}.mbox.gold{border-color:#ffc93c66}.mbox.pink{border-color:#ff3d7f66}.mbox.ok{border-color:#22c55e66}
+.mbox .mlbl{margin:0 0 4px}
+.crt{font:22px/1.25 Righteous,sans-serif;margin:10px 0 4px}
+.crs{color:var(--mut);font-size:12.5px;margin:0 0 8px}
+.crbar{display:block;height:8px;border-radius:9px;background:var(--s2);overflow:hidden}
+.crbar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--pink));transform-origin:left;transition:transform .5s var(--ease)}
+.crf{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.crf>div{background:var(--s1);border-radius:14px;padding:10px 12px}
+.crf small{display:block;color:var(--mut);font-size:12px}.crf b{font-size:13.5px;font-weight:600}
+.crf .neg{color:var(--pink)}.crf .pos{color:var(--ok)}
+.crin{display:flex;gap:10px;align-items:flex-start}
+.crin p{margin:0;font-size:13.5px;line-height:1.4;color:var(--mut)}.crin b{color:var(--ink)}
+.mav.sm{width:34px;height:34px;font-size:14px}
+.crcard{display:block;width:100%;text-align:left;background:#2a0f1c;border:1px solid #ff3d7f55;border-radius:18px;padding:12px 14px;margin:10px 0}
+.crcard small{color:var(--pink);font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.crcard b{display:block;font-size:15px;margin:4px 0 8px;line-height:1.3}
+.mbtns .btn[aria-label=Fechar]{flex:.8}
+.mbtns.wrap{flex-wrap:wrap}.mbtns.wrap .btn:first-child{flex-basis:100%}
 
 /*@end:reuniao.css*/</style>
 <section id="screen" aria-hidden="true">
@@ -232,6 +254,8 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 </div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <section class="meet" id="meet" aria-label="Reunião"></section>
+<section class="meet" id="iov" aria-label="Iago"></section>
+<section class="meet" id="cov" aria-label="Crise"></section>
 <div class="sheet" id="sheet"><div id="sbox"></div></div>
 </div>
 
@@ -444,7 +468,7 @@ const needTravel=city=>{const c=String(city||'').trim().toLowerCase();return !!c
 const inCity=(city,D)=>S.trip&&S.trip.until>=D&&String(S.trip.city||'').toLowerCase()===String(city||'').trim().toLowerCase();
 
 function meetStart(cid){
- const c=ctById(cid);if(!c)return;if(!AI){toast('Reunião precisa da IA','Sem conexão agora','spark');return}
+ const c=ctById(cid);if(!c||S.iask)return;ui.crOpen=0;renderCrisis();if(!AI){toast('Reunião precisa da IA','Sem conexão agora','spark');return}
  $('sbox').innerHTML=`<div class="grab"></div><div class="who">Marcar reunião</div><h2>Reunião com ${esc(c.n)}</h2><p>${esc(c.r)}. Diga a pauta (opcional) e se o Iago vai estar na sala.</p><input class="field" id="mtopic" maxlength="140" placeholder="Pauta: ex. proposta de show, feat, contrato" aria-label="Pauta"><div class="ch"><button class="btn press" data-x="meet:go:1">Começar com o Iago na sala</button><button class="btn g press" data-x="meet:go:0">Começar sem o Iago</button><button class="btn g press" data-x="close">Cancelar</button></div>`;
  sheetCb=null;ui.meetCid=cid;$('sheet').classList.add('on');
 }
@@ -552,6 +576,156 @@ function accDue(d){
 }
 
 /*@end:reuniao.js*/
+/*@mod:iago.js*/
+/* ---------- 6B: AUTONOMIA DO IAGO (tela 6) ---------- */
+// Traços que mudam com o tempo e confiança no Anthony. De tempos em tempos o Iago faz um pedido
+// ou age sozinho; o jogo aponta conflitos com agenda, contratos e caixa; o jogador responde em
+// texto livre e isso mexe na confiança. Promessas feitas ao Iago são cobradas no prazo.
+function ia(){if(!S.ia)S.ia={ego:cl(45+S.phase*8,0,100),imp:62,fam:80,art:65,trust:cl(Math.round(S.bond*0.82),20,95),last:S.D,wants:[],warned:0};return S.ia}
+const iaTag=()=>{const x=ia();return `Ego ${Math.round(x.ego)} · ${x.imp>60?'Impulsivo':'Pé no chão'} · Confia em você: ${Math.round(x.trust)}`};
+function iaTrust(d){const x=ia();x.trust=cl(x.trust+d,0,100)}
+function iaAgenda(){return S.deals.filter(d=>d.st==='sched').map(d=>`${d.t} em ${dShort(d.D)}${d.acc?` (agenda travada ${dR(d.D-d.acc.arrive,d.D+d.acc.nights-1)})`:''}`).join('; ')||'nada marcado'}
+function ctxMore(){const x=ia();
+ return `\nIago hoje: ego ${Math.round(x.ego)}, impulsividade ${Math.round(x.imp)}, lealdade à família ${Math.round(x.fam)}, ambição artística ${Math.round(x.art)}, cansaço ${Math.round(100-S.energy)}, confiança no Anthony ${Math.round(x.trust)}/100.${S.crisis?` CRISE EM ANDAMENTO (nível ${S.crisis.lvl}): ${S.crisis.t}.`:''}`}
+async function iagoMove(){
+ if(S.iask||S.meet||S.over||ui.crOpen)return;const x=ia();x.last=S.D;
+ const p=`${WORLD}${dynCtx()}\n\n${ctx()}\n\nVocê é o IAGO, ${age()} anos. Agenda do Iago: ${iaAgenda()}. Gravadora: ${S.label?'tem contrato, com cláusula de aprovação de feats e lançamentos':'ainda sem gravadora'}. Caixa: ${money(S.money)}. Promessas que o Anthony já fez a ele: ${x.wants.map(w=>w.t).join('; ')||'nenhuma'}.\nGere UM movimento do Iago, coerente com os traços e o momento: um PEDIDO ao Anthony (show num lugar, lançar agora, gravar com alguém, vetar alguém, folga, viagem) e/ou algo que ele FEZ SOZINHO sem avisar (mais provável com impulsividade alta: gravou, postou, brigou, viajou, prometeu algo a alguém). Mensagens de WhatsApp curtas, jeito paraense ("mano", "égua", "kkkk").\nAponte CONFLITOS reais com a agenda, contratos ou caixa, se houver.\nResponda SOMENTE com JSON: {"msgs":["mensagem 1","mensagem 2"],"request":{"text":"resumo do pedido em 1 frase","city":"cidade, se houver","in_days":30},"solo":{"text":"o que ele fez sozinho, 1 frase","public":"repercussão pública curta ou vazio","effects":{"hype":0,"fans_pct":0,"money":0,"rep":0},"crisis":false},"conflicts":["conflito curto"],"traits":{"ego":0,"imp":0,"fam":0,"art":0}}\nrequest ou solo podem ser null (pelo menos um existe). effects: hype -10..15, fans_pct -3..5, rep -8..6, money em reais. crisis=true só se o que ele fez sozinho for grave o bastante para virar crise (contrato, imprensa, polêmica). traits: variação -5..5.`;
+ let o=null;try{o=await AI.json(p,{modelTier:'quick',cache:false})}catch(e){o=null}
+ if(!o||!Array.isArray(o.msgs)||!o.msgs.length||(!o.request&&!o.solo))return;
+ for(const k of ['ego','imp','fam','art'])x[k]=cl(x[k]+cl(+(o.traits&&o.traits[k])||0,-5,5),0,100);
+ const solo=o.solo&&o.solo.text?{t:String(o.solo.text).slice(0,200),pub:String(o.solo.public||'').slice(0,160),crisis:!!o.solo.crisis}:null;
+ if(solo){const e=o.solo.effects||{};S.hype=cl(S.hype+cl(+e.hype||0,-10,15));S.rep=cl(S.rep+cl(+e.rep||0,-8,6));
+  const fp=cl(+e.fans_pct||0,-3,5);if(fp)S.fans=Math.max(0,Math.round(S.fans*(1+fp/100)));
+  const mv=cl(Math.round(+e.money||0),-Math.max(20000,S.money*0.05),Math.max(20000,S.money*0.05));if(mv)S.money+=mv;
+  note(`Iago agiu sozinho: ${solo.t}`,'msg',solo.pub||'Você ficou sabendo depois')}
+ S.iask={msgs:o.msgs.slice(0,3).map(t=>String(t).slice(0,300)),req:o.request&&o.request.text?{t:String(o.request.text).slice(0,160),city:String(o.request.city||'').slice(0,40),days:cl(Math.round(+o.request.in_days||30),3,365)}:null,
+  solo,conf:(Array.isArray(o.conflicts)?o.conflicts:[]).slice(0,3).map(t=>String(t).slice(0,180)),talk:[],D:S.D};
+ const th=(S.th.iago=S.th.iago||[]);S.iask.msgs.forEach(t=>th.push({f:'t',t,D:S.D}));
+ toast(solo?'O Iago fez uma coisa sozinho':'O Iago quer falar com você',S.iask.msgs[0].slice(0,70),'msg');
+ save();renderIago();
+}
+function renderIago(){
+ const el=$('iov'),q=S.iask;if(!q){el.classList.remove('on');el.innerHTML='';return}
+ el.innerHTML=`<header><div class="mwho"><div class="mav iav">I</div><div><b>Iago</b><small>${iaTag()}</small></div></div></header>
+ <div class="mlog" id="ilog">${q.req?'<p class="mlbl pink">Pedido</p>':''}${q.msgs.map(t=>`<div class="mb">${esc(t)}</div>`).join('')}
+ ${q.conf.length?`<div class="mbox gold"><p class="mlbl gold">Conflito detectado</p>${q.conf.map(t=>`<p>${esc(t)}</p>`).join('')}</div>`:''}
+ ${q.solo?`<div class="mbox pink"><p class="mlbl pink">Ele fez sozinho</p><p>${esc(q.solo.t)}${q.solo.pub?` <b>${esc(q.solo.pub)}</b>`:''}</p></div>`:''}
+ ${q.talk.map(m=>`<div class="mb ${m.f==='m'?'me':''}">${esc(m.t)}</div>`).join('')}${q.busy?'<div class="typing" aria-label="Iago está digitando"><i></i><i></i><i></i></div>':''}
+ ${q.res?`<p class="msys">${esc(q.res)}</p>`:''}</div>
+ <footer><label for="itext">Responder ao Iago</label><textarea id="itext" rows="2" maxlength="400" placeholder="Atender, negociar, enrolar ou negar: do seu jeito" ${q.busy?'disabled':''}></textarea>
+ <div class="mbtns"><button class="btn press" data-x="ia:say" ${q.busy?'disabled':''}>Enviar</button><button class="btn g press" data-x="ia:close" ${q.busy?'disabled':''}>Fechar</button></div></footer>`;
+ el.classList.add('on');const lg=$('ilog');lg.scrollTop=lg.scrollHeight;
+}
+async function iaSay(text){
+ const q=S.iask;if(!q||q.busy)return;const x=ia();q.talk.push({f:'m',t:text});q.busy=1;renderIago();
+ const p=`${WORLD}\n\n${ctx()}\n\nVocê é o IAGO, ${age()} anos, no WhatsApp com o irmão e empresário Anthony.\nO que você pediu/fez: ${q.req?'PEDIDO: '+q.req.t+'. ':''}${q.solo?'FEZ SOZINHO: '+q.solo.t+'. ':''}Conflitos apontados: ${q.conf.join('; ')||'nenhum'}.\nConversa até agora:\n${[...q.msgs.map(t=>'Iago: '+t),...q.talk.map(m=>(m.f==='m'?'Anthony: ':'Iago: ')+m.t)].join('\n')}\n\nResponda como Iago (1 a 2 mensagens curtas, juntas num texto), reagindo de verdade: se o Anthony atendeu, negociou, enrolou ou negou. Com ego alto ele resiste mais; com confiança alta aceita melhor um "não" bem explicado.\nResponda SOMENTE com JSON: {"reply":"texto","decision":"atendido|negociado|enrolado|negado|conversando","trust":0,"mood":0,"promise":{"text":"o que o Anthony prometeu, se prometeu algo concreto","city":"","in_days":0},"defuses_crisis":false}\ntrust -15..10; mood -10..10. promise=null se não houve promessa concreta. defuses_crisis=true se a resposta do Anthony contorna o problema que ele criou.`;
+ let o=null;try{o=await AI.json(p,{modelTier:'quick',cache:false})}catch(e){o=null}
+ q.busy=0;
+ if(!o||typeof o.reply!=='string'){q.talk.push({f:'t',t:'(o sinal caiu... manda de novo?)'});renderIago();return}
+ q.talk.push({f:'t',t:o.reply.slice(0,400)});(S.th.iago=S.th.iago||[]).push({f:'m',t:text,D:S.D},{f:'t',t:o.reply.slice(0,400),D:S.D});
+ const tr=cl(+o.trust||0,-15,10);iaTrust(tr);S.mood=cl(S.mood+cl(+o.mood||0,-10,10));S.bond=cl(S.bond+tr/3);
+ const pr=o.promise;if(pr&&pr.text){x.wants.push({t:String(pr.text).slice(0,140),city:String(pr.city||'').slice(0,40),made:S.D,until:S.D+cl(Math.round(+pr.in_days||30),3,365)+7});note(`Você prometeu ao Iago: ${String(pr.text).slice(0,90)}`,'msg','Ele vai cobrar')}
+ if(o.defuses_crisis&&q.solo)q.solo.crisis=false;
+ const lbl={atendido:'Você atendeu o Iago',negociado:'Vocês negociaram',enrolado:'Você enrolou o Iago',negado:'Você disse não',conversando:''}[o.decision]||'';
+ q.res=lbl?`${lbl} · confiança ${tr>=0?'+':''}${tr}`:'';save();renderIago();
+}
+function iaClose(){
+ const q=S.iask;if(!q)return;S.iask=null;renderIago();save();render();
+ if(q.solo&&q.solo.crisis&&!S.crisis)setTimeout(()=>crisisNew(`O Iago fez sozinho: ${q.solo.t}. ${q.solo.pub}`),500);
+ else if(!q.talk.length){iaTrust(-3);note('Você deixou o Iago no vácuo','msg','Confiança −3')}
+}
+function iaAct(a){if(a==='say'){const v=($('itext').value||'').trim();if(!v){$('itext').focus();return}return iaSay(v.slice(0,400))}if(a==='close')return iaClose()}
+const sameCity=(a,b)=>!!a&&!!b&&String(a).trim().toLowerCase()===String(b).trim().toLowerCase();
+// Todo dia: promessas vencidas e confiança no limite.
+function iaDay(){
+ if(!S.ia)return false;const x=S.ia;let stop=false;
+ x.wants=x.wants.filter(w=>{if(w.until>S.D)return true;
+  const ok=!w.city||S.deals.some(d=>d.made>=w.made&&d.st!=='cancel'&&(sameCity(d.g&&d.g.city,w.city)||sameCity(d.acc&&d.acc.city,w.city)))||(S.flags['t_'+w.city]&&S.trip&&sameCity(S.trip.city,w.city));
+  if(ok){iaTrust(5);later('iago',pick(['tu cumpriu, mano. valeu mesmo','égua, tu fez o que prometeu. confio em ti']),0)}
+  else{iaTrust(-12);moodlet('Promessa não cumprida',-6);later('iago',`e aquilo que tu prometeu? "${w.t}". nada, né`,0);note('Promessa ao Iago venceu',null,w.t)}
+  return false});
+ if(x.trust<10&&!S.over&&S.D-(x.warned||0)>14){x.warned=S.D;stop=true;
+  sheet({who:'Iago',t:'O Iago quer outro empresário',x:'"Mano, eu te amo, mas não dá mais. Tem um escritório de São Paulo querendo me agenciar. Eu vou assinar."',ch:[
+   {l:'Dar o controle criativo a ele',f:()=>{x.ego=cl(x.ego+15);iaTrust(30);S.money-=Math.round(S.money*0.05);note('Você cedeu o controle criativo ao Iago',null,'Ele fica, mas manda mais')}},
+   {l:'Deixar ele ir',f:()=>endGame('O Iago trocou de empresário','A confiança entre os irmãos acabou. O Iago assinou com um escritório de São Paulo e você virou só irmão.')}]})}
+ else if(x.trust<25&&S.D-(x.warned||0)>30){x.warned=S.D;later('iago','to pensando em arrumar outro empresário. tu não me escuta mais',0);note('O Iago está perdendo a confiança em você','msg','Confiança abaixo de 25')}
+ return stop;
+}
+
+/*@end:iago.js*/
+/*@mod:crise.js*/
+/* ---------- 6B: CRISES (tela 7) ---------- */
+// Crise tem nível 1–5, prazo, barra que cresce sozinha e frentes com humor. O jogador escreve um
+// plano; a IA avalia contra o estado real e devolve dois desfechos (bom e ruim). A rolagem,
+// ponderada pela qualidade do plano, escolhe qual acontece.
+const FRONTS={gravadora:'Gravadora',fas:'Fãs',imprensa:'Imprensa',patrocinadores:'Patrocinadores',familia:'Família',iago:'Iago'};
+async function crisisNew(seed){
+ if(S.crisis||S.over)return;S.crLast=S.D;
+ const p=`${WORLD}${dynCtx()}\n\n${ctx()}\n\nCrie UMA CRISE para a carreira do Iago${seed?', a partir disto: '+seed:', coerente com o momento (vazamento, briga com gravadora, polêmica na imprensa, patrocinador, família, rival)'}.\nResponda SOMENTE com JSON: {"title":"manchete curta da crise","level":3,"deadline_days":4,"fronts":{"gravadora":{"mood":"humor curto","score":-2}},"incoming":[{"who":"nome","text":"o que a pessoa diz agora, 1 frase"}]}\nlevel 1 a 5 (gravidade). deadline_days 2 a 10. fronts: 3 ou 4 entre gravadora, fas, imprensa, patrocinadores, familia, iago; score -2 (contra) a 2 (a favor). incoming: 2 ou 3 pessoas pressionando (use contatos que Anthony tem quando fizer sentido).`;
+ let o=null;try{o=await AI.json(p,{modelTier:'quick',cache:false})}catch(e){o=null}
+ if(!o||!o.title||!o.fronts)return;
+ S.crisis={t:String(o.title).slice(0,120),lvl:cl(Math.round(+o.level||2),1,5),until:S.D+cl(Math.round(+o.deadline_days||4),2,10),bar:25,tick:S.D,made:S.D,
+  fronts:Object.keys(o.fronts).filter(k=>FRONTS[k]).slice(0,4).map(k=>({k,mood:String(o.fronts[k].mood||'').slice(0,40),s:cl(Math.round(+o.fronts[k].score||0),-2,2)})),
+  inc:(Array.isArray(o.incoming)?o.incoming:[]).slice(0,3).map(x=>({who:String(x.who||'').slice(0,30),t:String(x.text||'').slice(0,200)})),hist:[]};
+ note(`Crise: ${S.crisis.t}`,null,`Nível ${S.crisis.lvl} · prazo ${S.crisis.until-S.D} dias`);toast('Crise!',S.crisis.t,'zap','cr:open');
+ save();render();renderCrisis(true);
+}
+function renderCrisis(open){
+ const el=$('cov'),c=S.crisis;if(open&&!S.iask&&!S.meet)ui.crOpen=1;if(!c||!ui.crOpen){el.classList.remove('on');el.innerHTML='';return}
+ const left=c.until-S.D;
+ el.innerHTML=`<header><div class="mtop"><span class="mlive">Crise · nível ${c.lvl} de 5</span><span>Prazo: ${left<=0?'hoje':left+(left===1?' dia':' dias')}</span></div>
+ <h2 class="crt">${esc(c.t)}</h2><p class="crs">Cresce a cada 2 dias se ninguém agir</p><div class="crbar"><i style="transform:scaleX(${c.bar/100})"></i></div></header>
+ <div class="mlog" id="clog"><div class="crf">${c.fronts.map(f=>`<div><small>${FRONTS[f.k]}</small><b class="${f.s<0?'neg':f.s>0?'pos':''}">${esc(f.mood)}</b></div>`).join('')}</div>
+ ${c.inc.length?`<p class="mlbl">Chegando agora</p>${c.inc.map(x=>`<div class="crin"><span class="mav sm">${ini(x.who)}</span><p><b>${esc(x.who)}</b><br>${esc(x.t)}</p></div>`).join('')}`:''}
+ ${c.hist.map(h=>h.f==='m'?`<div class="mb me">${esc(h.t)}</div>`:`<div class="mbox ${h.good?'ok':'pink'}"><p class="mlbl ${h.good?'okc':'pink'}">${h.good?'Deu certo':'Deu errado'}</p><p>${esc(h.t)}</p></div>`).join('')}
+ ${c.busy?'<div class="typing" aria-label="avaliando"><i></i><i></i><i></i></div>':''}</div>
+ <footer><label for="ctext">Seu plano (escreva o que vai fazer)</label><textarea id="ctext" rows="3" maxlength="600" placeholder="Quem você liga, o que oferece, o que o Iago faz…" ${c.busy?'disabled':''}></textarea>
+ <div class="mbtns wrap"><button class="btn press" data-x="cr:plan" ${c.busy?'disabled':''}>Executar plano</button><button class="btn g press" data-x="cr:call" ${c.busy?'disabled':''}>Ligar pra alguém</button><button class="btn g press" data-x="cr:close" aria-label="Fechar">Fechar</button></div></footer>`;
+ el.classList.add('on');const lg=$('clog');lg.scrollTop=lg.scrollHeight;
+}
+function crApplyFx(e){e=e||{};const cap=Math.max(50000,S.money*0.12);
+ const mv=cl(Math.round(+e.money||0),-cap,cap);if(mv){S.money+=mv;S.L.outros=(S.L.outros||0)+mv}
+ S.rep=cl(S.rep+cl(+e.rep||0,-15,10));S.hype=cl(S.hype+cl(+e.hype||0,-20,25));S.mood=cl(S.mood+cl(+e.mood||0,-15,10));
+ const fp=cl(+e.fans_pct||0,-8,8);if(fp)S.fans=Math.max(0,Math.round(S.fans*(1+fp/100)));iaTrust(cl(+e.iago_trust||0,-15,10))}
+async function crPlan(text){
+ const c=S.crisis;if(!c||c.busy)return;c.hist.push({f:'m',t:text});c.busy=1;renderCrisis();
+ const p=`${WORLD}${dynCtx()}\n\n${ctx()}\n\nCRISE (nível ${c.lvl} de 5): ${c.t}\nFrentes: ${c.fronts.map(f=>FRONTS[f.k]+': '+f.mood+' ('+f.s+')').join('; ')}.\nPessoas pressionando: ${c.inc.map(x=>x.who+': '+x.t).join(' | ')}.\nPlanos anteriores: ${c.hist.filter(h=>h.f!=='m').map(h=>h.t).join(' | ')||'nenhum'}.\nPLANO DO ANTHONY: ${text}\n\nAvalie o plano contra o estado real (dinheiro, contatos, reputação, contratos, personalidade das partes). Não existe resposta certa: dê um desfecho BOM e um RUIM plausíveis para este plano.\nResponda SOMENTE com JSON: {"quality":50,"good":{"text":"o que acontece se der certo, 1 a 2 frases","outcome":"resolve|continua|marketing","fronts":{"gravadora":{"mood":"","score":0}},"effects":{"money":0,"rep":0,"hype":0,"fans_pct":0,"mood":0,"iago_trust":0},"messages":[{"who":"","text":""}]},"bad":{"text":"","outcome":"piora|continua|nova_crise","fronts":{},"effects":{},"messages":[]}}\nquality 0-100 (qualidade e realismo do plano). outcome: resolve (crise acabou), marketing (virou a favor, crise acabou), continua (crise segue mais fraca), piora (sobe de nível), nova_crise (esta acaba mas abre outra). effects em reais e pontos.`;
+ let o=null;try{o=await AI.json(p,{modelTier:'quick',cache:false})}catch(e){o=null}
+ c.busy=0;if(!o||!o.good||!o.bad){c.hist.pop();toast('Não deu para executar agora','Tente de novo','zap');renderCrisis();return}
+ const q=cl(+o.quality||40,0,100)/100,good=Math.random()<0.15+0.7*q,r=good?o.good:o.bad;
+ c.hist.push({f:'r',good,t:String(r.text||'').slice(0,300)});crApplyFx(r.effects);
+ for(const k in (r.fronts||{})){const f=c.fronts.find(x=>x.k===k);if(f&&r.fronts[k]){if(r.fronts[k].mood)f.mood=String(r.fronts[k].mood).slice(0,40);f.s=cl(Math.round(+r.fronts[k].score||f.s),-2,2)}}
+ (Array.isArray(r.messages)?r.messages:[]).slice(0,3).forEach((m,i)=>{const ct=allCT().find(x=>S.known[x.id]&&sameCity(x.n.split(' ')[0],String(m.who||'').split(' ')[0]));if(ct)later(ct.id,String(m.text||'').slice(0,200),i?1:0)});
+ c.tick=S.D;const oc=r.outcome;
+ if(oc==='resolve'||oc==='marketing'){if(oc==='marketing')S.hype=cl(S.hype+10);credit('marco',`Crise contornada: ${c.t}`,oc==='marketing'?'Virou marketing':'');c.done=good?'Crise resolvida':'Crise encerrada'}
+ else if(oc==='piora'){c.lvl=Math.min(5,c.lvl+1);c.bar=cl(c.bar+20,0,95);c.until=Math.max(c.until,S.D+2)}
+ else if(oc==='nova_crise'){c.done='Esta crise acabou, mas abriu outra';c.next=r.text}
+ else{c.bar=cl(c.bar-25,0,100)}
+ save();renderCrisis();
+ if(c.done){toast(c.done,c.t,'spark');setTimeout(()=>{const nx=c.next;S.crisis=null;ui.crOpen=0;renderCrisis();save();render();if(nx)setTimeout(()=>crisisNew(nx),800)},2600)}
+}
+function crAct(a){
+ if(a==='open'){renderCrisis(true);return}
+ if(a==='close'){ui.crOpen=0;renderCrisis();return}
+ if(a==='call'){ui.crOpen=0;renderCrisis();ui.app='msg';ui.cid=null;render();return}
+ if(a==='plan'){const v=($('ctext').value||'').trim();if(!v){$('ctext').focus();return}return crPlan(v.slice(0,600))}
+}
+// Todo dia: a barra cresce a cada 2 dias sem ação; estourou ou venceu o prazo, a crise explode.
+function crDay(){
+ const c=S.crisis;if(!c||c.busy||c.done)return false;
+ if(S.D-c.tick>=2){c.tick=S.D;c.bar=cl(c.bar+5+4*c.lvl,0,100)}
+ if(c.bar<100&&S.D<c.until)return false;
+ const L=c.lvl,loss=Math.round(Math.min(S.money*0.02*L,400000*L));S.money-=loss;S.rep=cl(S.rep-4*L);S.hype=cl(S.hype-3*L);S.fans=Math.max(0,Math.round(S.fans*(1-0.01*L)));moodlet('A crise explodiu',-4-2*L);iaTrust(-2*L);
+ const msg=`Ninguém segurou "${c.t}". Prejuízo de ${money(loss)}, reputação e hype em queda.`;
+ if(L<5){c.lvl++;c.bar=45;c.until=S.D+4;c.tick=S.D}else{S.crisis=null;credit('marco',`Crise que explodiu: ${c.t}`,'')}
+ note('A crise explodiu',null,msg);
+ sheet({who:'Crise',t:L<5?`A crise subiu para o nível ${L+1}`:'A crise passou por cima de vocês',x:msg,ch:[{l:L<5?'Abrir a crise':'Seguir em frente',f:()=>{if(S.crisis)setTimeout(()=>renderCrisis(true),300)}}]});
+ return true;
+}
+function crCard(){const c=S.crisis;if(!c)return '';const left=c.until-S.D;
+ return `<button class="crcard press" data-x="cr:open"><small>Crise · nível ${c.lvl} de 5 · prazo ${left<=0?'hoje':left+'d'}</small><b>${esc(c.t)}</b><span class="crbar"><i style="transform:scaleX(${c.bar/100})"></i></span></button>`}
+
+/*@end:crise.js*/
 /* ---------- CONTA (save na nuvem, servidor próprio) ---------- */
 let ACC=null;
 const CLOUD={set:d=>fetch('/api/save',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(d),keepalive:d.json.length<60000}).then(r=>{if(!r.ok)throw new Error('save '+r.status)})};
@@ -679,6 +853,7 @@ function day(auto,live){
  if(!stop&&Math.random()<0.02){const ev=pickEvent();if(ev){sheet(ev);stop=true}}
  if(!stop&&catTick())stop=true;
  if(wd===6&&weekEnd())stop=true;
+ if(iaDay())stop=true;if(crDay())stop=true;
  S.D++;
  if(ending())stop=true;
  return stop;
@@ -957,7 +1132,8 @@ function send(cid,i){
 }
 
 /* ---------- IA: mensagens livres e imprevistos ---------- */
-function ctx(){
+function ctx(){return ctx0()+ctxMore()}
+function ctx0(){
  const c=S.cat;
  return `Capítulo atual: ${['1, O garoto de Marabá (início humilde, cena local)','2, Marabá descobre o Iago (primeiros singles, cena regional)','3, A consolidação (Brasil inteiro, primeiro álbum; COMEÇAM AS PROPOSTAS INTERNACIONAIS: artistas latinos, Miami, festivais fora do Brasil)','4, Além da música (fama mundial, cinema e TV)','5, A superestrela global (estádios, recordes)'][S.phase]}. Data no jogo: ${dTxt(S.D)}. Iago tem ${age()} anos${age()<18?' (MENOR DE IDADE: nada de romance ou conteúdo adulto envolvendo ele)':''}. Fase: ${PH[S.phase].n}. Fãs: ${num(S.fans)}. Dinheiro: ${money(S.money)}. Inglês do Iago: ${Math.round(S.en)}/100 (${enLabel(S.en)}). Humor do Iago: ${Math.round(S.mood)}/100 (${moodLabel(S.mood)}). Energia: ${Math.round(S.energy)}. Relação Anthony-Iago: ${Math.round(S.bond)}. Reputação: ${Math.round(S.rep)}. Hype: ${Math.round(S.hype)}. Gravadora: ${S.label?'Nova Records':'independente'}. Álbuns: ${S.albums.map(a=>a.n).join(', ')||'nenhum'}. Últimos singles: ${S.tracks.filter(t=>t.out).slice(-3).map(t=>t.t).join(', ')||'nenhum'}. Cat Monroe: ${S.known.cat?CAT_ST[c.st]:'ainda não conhece'}. Acontecimentos recentes: ${S.mls.slice(0,4).map(m=>m.t).join('; ')||'nada marcante'}. Créditos: ${S.credits.slice(-4).map(x=>x.t).join('; ')||'nenhum'}. Acontecendo agora: ${actFx().map(x=>x.t).join('; ')||'nada especial'}. Shows marcados: ${S.deals.filter(d=>d.k==='gig'&&d.st==='sched').map(d=>d.t+' em '+dShort(d.D)).join('; ')||'nenhum'}. Documentos prontos: ${Object.keys(S.docs).filter(docOk).map(k=>DOCS[k].n).join(', ')||'nenhum'}. ${S.trip&&S.trip.until>S.D?'Em viagem em '+S.trip.city+'.':''} Patrimônio: ${Object.keys(S.own).map(k=>PROPS.find(p=>p.id===k)?.n).filter(Boolean).join(', ')||'nenhum'}. Manchetes recentes: ${S.notes.slice(0,6).map(n=>n.t+(n.d?' ('+n.d+')':'')).join('; ')}.`;
 }
@@ -1951,7 +2127,7 @@ function renderHome(){
   <div class="q"><small>${ic('star')}${nx?'Próxima fase':'Lenda'}</small><b>${nx?num(nx.min):'Topo'}</b><div class="meter"><i style="background:var(--pink);transform:scaleX(${nx?cl((S.fans-ph.min)/(nx.min-ph.min),0,1):1})"></i></div></div>
  </div>
  <div class="goals"><b>Objetivos</b>${activeGoals().map(g=>{const p=cl(g.p(S),0,1);return `<div class="goal"><div><span>${g.t}</span><small>${g.d}</small></div><div class="meter"><i style="transform:scaleX(${p})"></i></div></div>`}).join('')||'<small>Todos concluídos. Lenda.</small>'}</div>
- ${actFx().length?`<div class="now"><b>Acontecendo agora</b>${actFx().map(x=>`<span>${esc(x.t)}<em>${x.until-S.D}d</em></span>`).join('')}</div>`:''}
+ ${crCard()}${actFx().length?`<div class="now"><b>Acontecendo agora</b>${actFx().map(x=>`<span>${esc(x.t)}<em>${x.until-S.D}d</em></span>`).join('')}</div>`:''}
  <div class="grid">${APPS.filter(a=>S.apps[a.id]).map(a=>{const bd=badgeFor(a.id),nw=a.f>0&&S.D-S.apps[a.id]<10;
   return `<button class="app press${nw?' fresh':''}" data-x="open:${a.id}"><div class="ic" style="background:${a.c}">${ic(a.ic)}</div><span>${a.n}</span>${bd?`<i class="badge">${bd>99?'99+':bd}</i>`:nw?'<i class="badge new">novo</i>':''}</button>`}).join('')}</div>`;
 }
@@ -2089,6 +2265,8 @@ function run(n){
  if(ui.app==='agenda')ui.app=null;
  render();
  if(S.liveShow){S.liveShow=0;setTimeout(openShow,450);return}
+ if(AI&&!stopped&&!S.over&&!S.crisis&&!S.meet&&!S.iask&&S.phase>=1&&S.D-(S.crLast||0)>=40&&Math.random()<0.3){setTimeout(()=>crisisNew(),700);return}
+ if(AI&&!stopped&&!S.over&&!S.iask&&!S.meet&&S.D>5&&S.D-ia().last>=9&&Math.random()<0.5){setTimeout(iagoMove,700);return}
  if(AI&&!S.over&&S.D>3&&S.fans>=100&&Math.random()<0.35)setTimeout(aiFeed,1500);
  if(AI&&!stopped&&!S.over&&S.D>5){const p=Math.min(0.8,0.2+d*0.03);if(Math.random()<p)setTimeout(aiEvent,600);else if(Math.random()<0.55)setTimeout(aiPing,900)}
 }
@@ -2126,6 +2304,8 @@ document.addEventListener('click',e=>{
  if(k==='pcat'){ui.pcat=a;return render()}
  if(k==='acc')return accAct(a);
  if(k==='meet')return meetAct(a,c);
+ if(k==='ia')return iaAct(a);
+ if(k==='cr')return crAct(a);
  if(k==='sexp')return exportSave();
  if(k==='scopy'){const t=$('sxt');t.select();try{navigator.clipboard.writeText(t.value).then(()=>toast('Copiado','Cole num arquivo .json','clip'),()=>{})}catch(e){}return}
  if(k==='simp')return importSheet();
@@ -2180,7 +2360,7 @@ document.addEventListener('click',e=>{
 function intro(){sheet({who:'Prólogo',t:'Um quarto, um celular e uma voz',x:'Marabá, Pará. Seu irmão caçula, Iago, tem 15 anos e canta no quarto, numa casa simples da Folha 28. Você é o Anthony, irmão do meio. Ontem ouviu uma gravação dele e ficou arrepiado. Hoje decidiu ser o empresário dele.<br><br>Este celular agora é o escritório de vocês. Apps, contatos e convites aparecem conforme a fama cresce. Você pode escrever o que quiser nas conversas, e imprevistos podem surgir a qualquer momento.',ch:[{l:'Começar',f:()=>{inbound('iago','mano, sério que tu vai ser meu empresário?? bora fazer isso dar certo');save()}}]})}
 
 /* ---------- INÍCIO ---------- */
-unlocks();render();renderMeet();
+unlocks();render();renderMeet();renderIago();
 if(isNew)intro();
 /* ---------- CONTA E SAVE NA NUVEM ---------- */
 (async()=>{try{const me=await accApi('/api/me');ACC=me.user;if(ACC){await cloudSync();render()}}catch(e){}})();

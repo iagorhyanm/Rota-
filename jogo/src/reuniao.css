@@ -38,3 +38,25 @@
 .mties p{margin:0;font-size:13.5px;line-height:1.45;color:var(--mut)}.mties p b{color:var(--ink)}
 @media (prefers-reduced-motion:reduce){.meet{transition:none}.mb{animation:none}}
 .chips button:disabled{opacity:.4;cursor:not-allowed}
+.iav{background:#3a2f14;color:var(--gold)}
+.mlbl{font-size:11.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin:6px 0 0}
+.mlbl.pink{color:var(--pink)}.mlbl.gold{color:var(--gold)}.mlbl.okc{color:var(--ok)}
+.mbox{border-radius:16px;padding:10px 14px;font-size:14px;line-height:1.45;border:1px solid var(--s3);background:var(--s1)}
+.mbox p{margin:4px 0}.mbox.gold{border-color:#ffc93c66}.mbox.pink{border-color:#ff3d7f66}.mbox.ok{border-color:#22c55e66}
+.mbox .mlbl{margin:0 0 4px}
+.crt{font:22px/1.25 Righteous,sans-serif;margin:10px 0 4px}
+.crs{color:var(--mut);font-size:12.5px;margin:0 0 8px}
+.crbar{display:block;height:8px;border-radius:9px;background:var(--s2);overflow:hidden}
+.crbar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--pink));transform-origin:left;transition:transform .5s var(--ease)}
+.crf{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.crf>div{background:var(--s1);border-radius:14px;padding:10px 12px}
+.crf small{display:block;color:var(--mut);font-size:12px}.crf b{font-size:13.5px;font-weight:600}
+.crf .neg{color:var(--pink)}.crf .pos{color:var(--ok)}
+.crin{display:flex;gap:10px;align-items:flex-start}
+.crin p{margin:0;font-size:13.5px;line-height:1.4;color:var(--mut)}.crin b{color:var(--ink)}
+.mav.sm{width:34px;height:34px;font-size:14px}
+.crcard{display:block;width:100%;text-align:left;background:#2a0f1c;border:1px solid #ff3d7f55;border-radius:18px;padding:12px 14px;margin:10px 0}
+.crcard small{color:var(--pink);font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.crcard b{display:block;font-size:15px;margin:4px 0 8px;line-height:1.3}
+.mbtns .btn[aria-label=Fechar]{flex:.8}
+.mbtns.wrap{flex-wrap:wrap}.mbtns.wrap .btn:first-child{flex-basis:100%}

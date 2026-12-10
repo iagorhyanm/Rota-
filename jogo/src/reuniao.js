@@ -18,7 +18,7 @@ const needTravel=city=>{const c=String(city||'').trim().toLowerCase();return !!c
 const inCity=(city,D)=>S.trip&&S.trip.until>=D&&String(S.trip.city||'').toLowerCase()===String(city||'').trim().toLowerCase();
 
 function meetStart(cid){
- const c=ctById(cid);if(!c)return;if(!AI){toast('Reunião precisa da IA','Sem conexão agora','spark');return}
+ const c=ctById(cid);if(!c||S.iask)return;ui.crOpen=0;renderCrisis();if(!AI){toast('Reunião precisa da IA','Sem conexão agora','spark');return}
  $('sbox').innerHTML=`<div class="grab"></div><div class="who">Marcar reunião</div><h2>Reunião com ${esc(c.n)}</h2><p>${esc(c.r)}. Diga a pauta (opcional) e se o Iago vai estar na sala.</p><input class="field" id="mtopic" maxlength="140" placeholder="Pauta: ex. proposta de show, feat, contrato" aria-label="Pauta"><div class="ch"><button class="btn press" data-x="meet:go:1">Começar com o Iago na sala</button><button class="btn g press" data-x="meet:go:0">Começar sem o Iago</button><button class="btn g press" data-x="close">Cancelar</button></div>`;
  sheetCb=null;ui.meetCid=cid;$('sheet').classList.add('on');
 }
