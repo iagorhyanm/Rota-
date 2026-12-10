@@ -1326,7 +1326,8 @@ const dTxt=D=>{const x=dateOf(D);return `${WD[x.wd]}, ${x.d} ${MON[x.m]} · Ano 
 const dShort=D=>{const x=dateOf(D);return `${x.d} ${MON[x.m]}, ano ${x.y}`};
 const age=()=>15+Math.floor((S.D-1)/365);
 const woy=()=>Math.floor(((S.D-1)%365)/7)+1;
-const sat=()=>1/Math.sqrt(1+S.fans/8000)*(S.fans>1e8?(1e8/S.fans)**2:1);
+// Acima de 5 mi de fãs o crescimento desacelera de verdade (balanceamento de fim de jogo).
+const sat=()=>1/Math.sqrt(1+S.fans/8000)*(S.fans>5e6?(5e6/S.fans)**0.35:1)*(S.fans>1e8?(1e8/S.fans)**2:1);
 const mm=()=>0.6+S.mood/150;
 const addF=n=>{const f=Math.max(0,Math.round(n*sat()*fxMult('fans')));S.fans+=f;return f};
 const earn=(k,v)=>{S.money+=v;S.L[k]=(S.L[k]||0)+v};
@@ -1363,7 +1364,10 @@ function doAct(id,msgs){
  if(id==='comp'){S.comp=cl(S.comp+gain(S.comp));if(!fxFlag('block')&&Math.random()<(0.15+S.comp/400)*mm()){const t=newTitle();S.songs.push({t,c:S.comp,g:pick(GEN)});msgs.push(`Música nova: ${t}`);inbound('iago',`terminei uma música! chama "${t}". égua, ficou boa demais`)}}
  if(id==='palco')S.stage=cl(S.stage+gain(S.stage));
  if(id==='post'){S.hype=cl(S.hype+6+rnd(0,4));addF((S.fans*0.03+4+rnd(0,4))*(1+S.hype/50));S.posted=1}
- if(id==='show'){const pub=Math.round(Math.min(ph.cap,8+S.fans*0.15*(0.5+S.stage/100)*(1+S.hype/100)*(0.8+S.mood/250)));earn('shows',pub*ph.price*0.3);const f=addF((pub*0.25*(0.5+S.stage/100)+1)*mm());S.rep=cl(S.rep+0.3);S.stage=cl(S.stage+0.5);msgs.push(`${ph.venue}: ${num(pub)} pessoas, +${num(f)} fãs`)}
+ if(id==='show'){let pub=Math.round(Math.min(ph.cap,8+S.fans*0.15*(0.5+S.stage/100)*(1+S.hype/100)*(0.8+S.mood/250)));let rev=pub*ph.price*0.3;
+  // Nível internacional (5 mi+): produção cara e risco real de casa vazia dar prejuízo.
+  if(S.fans>=5e6){const fixed=ph.cap*ph.price*0.12;if(Math.random()<0.06+(S.hype<50?0.1:0)+(S.mood<40?0.06:0)){const occ=rnd(0.3,0.6);pub=Math.round(pub*occ);rev*=occ;moodlet(`${ph.venue} pela metade`,-8,-1,2);note(`${ph.venue} pela metade`,'bank',`Prejuízo: ${money(fixed-rev)}`);S.rep=cl(S.rep-2)}rev-=fixed}
+  earn('shows',rev);const f=addF((pub*0.25*(0.5+S.stage/100)+1)*mm());S.rep=cl(S.rep+0.3);S.stage=cl(S.stage+0.5);msgs.push(`${ph.venue}: ${num(pub)} pessoas, +${num(f)} fãs`)}
  if(id==='rec'||id==='recp'){const s=S.songs.shift();const prod=(id==='recp'||S.team.prod)?55:20;const Q=quality(s.c,prod);S.tracks.push({t:s.t,Q,out:false,s:0,tot:0,g:s.g,lyr:s.lyr,au:s.au,lang:s.lang,lid:s.id});msgs.push(`Gravada: ${s.t} (qualidade ${Q})`)}
  if(id==='rel')release(S.tracks.find(t=>!t.out),msgs);
  if(id==='bico')earn('bico',300);
@@ -1431,6 +1435,7 @@ function weekEnd(){
  S.mls=S.mls.filter(m=>m.w>0||S.D-m.D<21);
  if(S.energy<=12)S.mood=cl(S.mood-4);if(S.bond<30)S.mood=cl(S.mood-2);
  S.energy=cl(S.energy+3);
+ if(S.fans>=5e6)earn('equipe',-Math.round(1.2e5*Math.sqrt(S.fans/5e6)));// estrutura internacional: segurança, escritório, staff
  S.zero=(S.energy<=5||S.mood<=5)?S.zero+1:0;
  S.last={fans:S.fans-S.wk.f0,money:S.money-S.wk.m0};
  S.inv=S.inv.filter(v=>{if(v.dl<=S.D){note(`Convite expirou: ${INV[v.k].t}`,'invites');return false}return true});
@@ -2524,7 +2529,7 @@ function mkPost(k,o={}){
  const p={id:S.uid++,D:S.D,k,a,h,t,l:Math.round(base),cm:Math.round(base*rnd(0.02,0.08)),rp:Math.round(base*rnd(0.01,0.05)),tags:o.tags||tagsFor(k,s)};
  if(o.art)p.art=o.art;else if(k!=='hater'&&Math.random()<0.25)p.art=pick(['palco','cidade','celular','festa','casa']);
  if(o.poll)p.poll=o.poll;if(o.vid||(!o.t&&k==='fan'&&Math.random()<0.15)){p.vid=1;p.v=Math.round(base*rnd(4,15))}
- if(k==='hater'&&S.fans>3000&&(S.blockUntil||0)<S.D&&Math.random()<0.35)moodlet('Iago leu comentários de haters',-4,-1,2);
+ if(k==='hater'&&S.fans>3000&&(S.blockUntil||0)<S.D&&S.D-(S.haterRead||-99)>=7&&Math.random()<0.35){S.haterRead=S.D;moodlet('Iago leu comentários de haters',-4,-1,2)}
  if(k==='hater'&&(S.blockUntil||0)>S.D)return null;
  S.feed.unshift(p);if(S.feed.length>140)S.feed.length=140;return p;
 }
@@ -2926,7 +2931,7 @@ document.addEventListener('click',e=>{
 function intro(){sheet({who:'Prólogo',t:'Um quarto, um celular e uma voz',x:'Marabá, Pará. Seu irmão caçula, Iago, tem 15 anos e canta no quarto, numa casa simples da Folha 28. Você é o Anthony, irmão do meio. Ontem ouviu uma gravação dele e ficou arrepiado. Hoje decidiu ser o empresário dele.<br><br>Este celular agora é o escritório de vocês. Apps, contatos e convites aparecem conforme a fama cresce. Você pode escrever o que quiser nas conversas, e imprevistos podem surgir a qualquer momento.',ch:[{l:'Começar',f:()=>{inbound('iago','mano, sério que tu vai ser meu empresário?? bora fazer isso dar certo');save()}}]})}
 
 /* ---------- INÍCIO ---------- */
-unlocks();render();renderMeet();renderIago();window.dqS=()=>S;
+unlocks();render();renderMeet();renderIago();window.dqS=()=>S;window.dqACTS=()=>ACTS;window.dqCan=id=>can(id);window.dqTEAM=()=>TEAM;
 if(isNew)intro();
 /* ---------- CONTA E SAVE NA NUVEM ---------- */
 (async()=>{try{const me=await accApi('/api/me');ACC=me.user;if(ACC){await cloudSync();render()}}catch(e){}})();

@@ -6,7 +6,8 @@
     "dev": "node jogo/build.mjs && next dev",
     "prebuild": "node jogo/build.mjs",
     "build": "next build --webpack",
-    "start": "next start"
+    "start": "next start",
+    "sim": "node jogo/sim.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.18.0",
