@@ -2,9 +2,16 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: "standalone",
-  // Fotos e vídeos sobem por route handler (streaming); server actions recebem só fotos pequenas (Rota IA).
-  experimental: { serverActions: { bodySizeLimit: "4mb" } },
-  serverExternalPackages: ["mysql2"],
+  async rewrites() {
+    return [{ source: "/", destination: "/index.html" }];
+  },
+  async headers() {
+    return [
+      { source: "/", headers: [{ key: "Cache-Control", value: "no-cache" }] },
+      { source: "/index.html", headers: [{ key: "Cache-Control", value: "no-cache" }] },
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] },
+    ];
+  },
 };
 
 export default nextConfig;
