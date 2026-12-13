@@ -13,6 +13,8 @@ export const viewport: Viewport = {
   themeColor: "#0E2233",
   width: "device-width",
   initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
   viewportFit: "cover",
 };
 

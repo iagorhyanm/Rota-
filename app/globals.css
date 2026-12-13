@@ -135,3 +135,7 @@ h3 { font-size: 21px; margin-bottom: 8px; }
 .pill2 button { display: flex; flex-direction: column; align-items: center; gap: 3px; color: rgba(255,255,255,.6); font-size: 11px; min-width: 64px; padding: 6px 0; }
 .pill2 button svg { width: 22px; height: 22px; }
 .pill2 button.on { color: #fff; }
+/* iPhone dá zoom ao focar campo com fonte < 16px: mantém 16px e trava o ajuste de texto */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+input, textarea, select, .field, .compose textarea { font-size: 16px !important; }
+html, body { overscroll-behavior: none; touch-action: manipulation; }
