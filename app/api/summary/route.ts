@@ -12,7 +12,7 @@ export async function GET() {
   const sy = await symptoms(u.id, addDays(todayLocal(), -30));
   return Response.json({
     name: p.name, lastSync: await lastSyncIso(u.id), today: todayLocal(),
-    days: ser.map((d) => ({ ...d, hours: undefined })), insight: ins,
+    days: ser.map((d) => ({ ...d, hours: undefined, hrHours: d.hours.length })), insight: ins,
     symptoms: sy.map((s) => ({ day: dayStr(s.day), text: s.text })),
   });
 }

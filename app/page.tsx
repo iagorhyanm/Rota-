@@ -188,7 +188,7 @@ function deltaTxt(dv: number | undefined, unit: string, k = 0, pct?: number) {
   if (r === 0) return "igual ao normal";
   return `${r > 0 ? "+" : "−"}${num(Math.abs(r), k)} ${unit} do normal`;
 }
-function heroFor(m: Metric, d: Day, a: any) {
+function heroFor(m: Metric, d: Day, a: any, prev?: Day) {
   const sl = d.sleep;
   if (m === "prontidao") {
     const v = a.readiness;
@@ -215,10 +215,15 @@ function heroFor(m: Metric, d: Day, a: any) {
     return { value: v ?? "–", pct: v, icon: MI.atividade, caps: "Atividade", headline, blurb };
   }
   if (m === "estresse") {
-    const v = a.stress;
-    const headline = v == null ? "Sem dados por hora" : v < 30 ? "Dia tranquilo" : v < 60 ? "Dia moderado" : "Dia puxado";
-    const blurb = v == null ? "O estresse precisa da frequência cardíaca hora a hora, que chega pela automação do Health Auto Export." : "Batimentos acima da sua base em horas paradas contam como estresse.";
-    return { value: v ?? "–", pct: v, icon: MI.estresse, caps: "Estresse", headline, blurb };
+    // De manhã o dia ainda tem poucas horas: usa o de ontem até hoje ter 3 horas medidas.
+    const ontem = a.stress == null && prev?.a?.stress != null;
+    const v = a.stress ?? prev?.a?.stress ?? null;
+    const hrs = d.hrHours ?? 0;
+    const headline = v == null ? "Ainda medindo" : v < 30 ? "Dia tranquilo" : v < 60 ? "Dia moderado" : "Dia puxado";
+    const blurb = v == null
+      ? `O estresse usa a frequência cardíaca hora a hora entre 8h e 22h, fora do sono. Hoje: ${hrs} de 3 horas necessárias. Com a automação ligada, aparece ao longo do dia.`
+      : `${ontem ? "Valor de ontem; o de hoje aparece depois de 3 horas medidas. " : ""}Batimentos acima da sua base em horas paradas contam como estresse.`;
+    return { value: v ?? "–", pct: v, icon: MI.estresse, caps: ontem ? "Estresse ontem" : "Estresse", headline, blurb };
   }
   const st = a.radar.status;
   const headline = a.learning ? "Aprendendo seu padrão" : st === "alerta" ? "Pode estar chegando algo" : st === "atencao" ? "Vale ficar de olho" : "Tudo no seu normal";
@@ -237,13 +242,14 @@ const bgFor = (m: Metric, a: any) => {
 };
 function Hoje({ s, reload, m, setM, go }: { s: Summary; reload: () => void; m: Metric; setM: (m: Metric) => void; go: (t: Tab) => void }) {
   const d = s.days[s.days.length - 1];
+  const prev = s.days[s.days.length - 2];
   const a = d?.a;
   const [busy, setBusy] = useState(false);
   const ins = s.insight?.insight;
   if (!d) return <Empty />;
   const st = a.radar.status;
-  const vals: Record<Metric, string | number> = { prontidao: a.readiness ?? "–", sono: a.sleepScore ?? "–", atividade: a.activity ?? "–", estresse: a.stress ?? "–", radar: st === "normal" ? "OK" : "!" };
-  const h = heroFor(m, d, a);
+  const vals: Record<Metric, string | number> = { prontidao: a.readiness ?? "–", sono: a.sleepScore ?? "–", atividade: a.activity ?? "–", estresse: a.stress ?? prev?.a?.stress ?? "–", radar: st === "normal" ? "OK" : "!" };
+  const h = heroFor(m, d, a, prev);
   const refresh = async () => { setBusy(true); try { await api("/api/insight", { method: "POST" }); await reload(); } finally { setBusy(false); } };
   const sig = new Set(a.radar.signals.map((x: any) => x.k));
   const B = a.base ?? {}, D = a.delta ?? {};
@@ -517,12 +523,13 @@ export default function Page() {
   const [tab, setTab] = useState<Tab>("hoje");
   const [err, setErr] = useState("");
   const load = useCallback(async () => {
-    try { setS(await api("/api/summary")); setAuth("in"); setErr(""); }
+    try { const j = await api("/api/summary"); setS(j); setAuth("in"); setErr(""); return j as Summary; }
     catch (e: any) { if (e.status === 401) setAuth("out"); else { setErr("Não consegui carregar seus dados agora."); setAuth("in"); } }
   }, []);
   useEffect(() => { load(); if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {}); }, [load]);
   useEffect(() => { window.scrollTo(0, 0); }, [tab]);
 
+  const [syncing, setSyncing] = useState(false), [toast, setToast] = useState("");
   const [m, setM] = useState<Metric>("prontidao");
   const bg = useMemo(() => {
     if (tab === "sono") return "noite";
@@ -531,6 +538,15 @@ export default function Page() {
 
   if (auth === "?") return <div className="app"><div className="hero" style={{ backgroundImage: "url(/bg/amanhecer.jpg)" }} /></div>;
   if (auth === "out") return <Login onDone={load} />;
+  const sync = async () => {
+    setSyncing(true);
+    const t0 = Date.now();
+    const j = await load();
+    await new Promise((r) => setTimeout(r, Math.max(0, 700 - (Date.now() - t0))));
+    setSyncing(false);
+    setToast(j ? `Atualizado · último envio do iPhone ${quando(j.lastSync)}` : "Não consegui atualizar agora");
+    setTimeout(() => setToast(""), 3500);
+  };
   const share = async () => {
     const ins = s?.insight?.insight;
     const text = ins ? `${ins.titulo}. ${ins.resumo}` : "Anel";
@@ -545,9 +561,10 @@ export default function Page() {
           <div className="mark">ANEL</div>
           <div style={{ display: "flex", gap: 2 }}>
             <button aria-label="Compartilhar análise" className="ib" onClick={share}><Ico d="M12 15V4M8 8l4-4 4 4M5 12v7h14v-7" size={24} sw={1.5} /></button>
-            <button aria-label="Sincronização e token" className="ib" onClick={() => setTab("config")}><Ico d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z" size={26} sw={1.5} /></button>
+            <button aria-label="Atualizar dados" className={`ib${syncing ? " spin" : ""}`} disabled={syncing} onClick={sync}><Ico d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4.5h-4.5" size={25} sw={1.6} /></button>
           </div>
         </header>
+        {toast && <div className="toast" role="status">{toast}</div>}
         {err && <section className="card"><p>{err}</p><button className="btn" onClick={load}>Tentar de novo</button></section>}
         {s && tab === "hoje" && <Hoje s={s} reload={load} m={m} setM={setM} go={setTab} />}
         {s && tab === "sono" && <Sono s={s} />}

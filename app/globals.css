@@ -154,3 +154,6 @@ html, body { overscroll-behavior: none; touch-action: manipulation; }
 .tchart { width: 100%; height: auto; display: block; margin-top: 14px; overflow: visible; }
 .tleg { display: flex; align-items: center; gap: 8px; font-size: 12px; color: rgba(255,255,255,.6); margin-top: 6px; }
 .tleg i { width: 14px; height: 8px; border-radius: 3px; background: rgba(191,230,207,.35); }
+.ib.spin svg { animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.toast { position: fixed; z-index: 30; top: calc(env(safe-area-inset-top) + 74px); left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); background: rgba(14,34,51,.94); border: 1px solid rgba(255,255,255,.16); border-radius: 18px; padding: 10px 16px; font-size: 14px; text-align: center; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
