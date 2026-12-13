@@ -12,6 +12,29 @@ const hm = (h: number | null | undefined) => (h == null ? "–" : `${Math.floor(
 const STATUS: Record<string, string> = { normal: "Normal", atencao: "Atenção", alerta: "Alerta" };
 const scoreWord = (s: number | null) => (s == null ? "sem dados" : s >= 85 ? "ótima" : s >= 70 ? "boa" : s >= 60 ? "regular" : "baixa");
 
+// "2026-12-13 08:00:00 -0300" → "2026-12-13T08:00:00-03:00"; ISO e "YYYY-MM-DD HH:MM:SS" (UTC) também.
+function toDate(v: string | null | undefined): Date | null {
+  if (!v) return null;
+  let t = String(v).trim();
+  const m = t.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?)\s*(Z|[+-]\d{2}:?\d{2})?$/);
+  if (m) t = `${m[1]}T${m[2]}${m[3] ? (m[3] === "Z" ? "Z" : m[3].replace(/^([+-]\d{2}):?(\d{2})$/, "$1:$2")) : "Z"}`;
+  const d = new Date(t);
+  return isNaN(+d) ? null : d;
+}
+const belemDay = (d: Date) => d.toLocaleDateString("sv-SE", { timeZone: "America/Belem" });
+function quando(v: string | null | undefined): string {
+  const d = toDate(v);
+  if (!d) return "nunca";
+  const min = Math.round((Date.now() - +d) / 60000);
+  if (min < 1) return "agora mesmo";
+  if (min < 60) return `há ${min} min`;
+  const hora = d.toLocaleTimeString("pt-BR", { timeZone: "America/Belem", hour: "2-digit", minute: "2-digit" });
+  const hoje = belemDay(new Date()), ontem = belemDay(new Date(Date.now() - 864e5));
+  if (belemDay(d) === hoje) return `hoje às ${hora}`;
+  if (belemDay(d) === ontem) return `ontem às ${hora}`;
+  return `${d.toLocaleDateString("pt-BR", { timeZone: "America/Belem", day: "numeric", month: "short" })} às ${hora}`;
+}
+
 async function api(path: string, opts?: RequestInit) {
   const r = await fetch(path, { ...opts, headers: { "content-type": "application/json", ...(opts?.headers ?? {}) } });
   const j = await r.json().catch(() => ({}));
@@ -432,7 +455,7 @@ function Config({ reload, onLogout }: { reload: () => void; onLogout: () => void
       <h1 style={{ marginTop: 26 }}>Ajustes</h1>
       <section className="card">
         <div className="kicker">Sincronização</div>
-        <p>Última: <b>{c.lastSync ? new Date(c.lastSync.replace(" ", "T") + "Z").toLocaleString("pt-BR", { timeZone: "America/Belem" }) : "nunca"}</b></p>
+        <p>Última: <b>{quando(c.lastSync)}</b></p>
         <p className="small mut">{c.days} dias com dados{c.first ? ` (${String(c.first).slice(0, 10)} a ${String(c.last).slice(0, 10)})` : ""} · {c.envios} envio(s) recebido(s) · IA {c.ia ? "ligada" : "desligada"}</p>
       </section>
       <section className="card">

@@ -2,7 +2,7 @@ import mysql, { type Pool, type ResultSetHeader, type RowDataPacket } from "mysq
 import { TABLES } from "./schema";
 
 // Na Hostinger o MySQL fica no mesmo servidor: DB_HOST=127.0.0.1 (nunca o srvNNNN.hstgr.io).
-const g = globalThis as unknown as { __dqPool?: Pool; __dqMigrated?: Promise<void> };
+const g = globalThis as unknown as { __dqPool?: Pool; __dqMigrated?: Promise<void>; __dqTz?: boolean };
 
 export const pool: Pool = (g.__dqPool ??= mysql.createPool({
   host: process.env.DB_HOST ?? "127.0.0.1",
@@ -14,6 +14,8 @@ export const pool: Pool = (g.__dqPool ??= mysql.createPool({
   charset: "utf8mb4_unicode_ci",
   timezone: "Z",
 }));
+// Toda conexão em UTC: CURRENT_TIMESTAMP e UTC_TIMESTAMP ficam iguais, independente do fuso do servidor.
+if (!g.__dqTz) { g.__dqTz = true; pool.on("connection", (c) => { c.query("SET time_zone = '+00:00'"); }); }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Params = any[];

@@ -35,7 +35,7 @@ export async function userByToken(token: string): Promise<Prof | null> {
 export async function saveRaw(userId: string, text: string) {
   try {
     const gz = gzipSync(Buffer.from(text));
-    await execute(`INSERT INTO anel_raw_ingest (user_id, bytes, body_gz) VALUES (?, ?, ?)`, [userId, text.length, gz]);
+    await execute(`INSERT INTO anel_raw_ingest (user_id, received_at, bytes, body_gz) VALUES (?, UTC_TIMESTAMP(), ?, ?)`, [userId, text.length, gz]);
   } catch (e) {
     console.error("raw_ingest:", (e as Error).message);
   }
@@ -111,3 +111,24 @@ export async function symptoms(userId: string, since: string) {
 
 export const dayStr = (d: string | Date) => (d instanceof Date ? d.toISOString().slice(0, 10) : String(d).slice(0, 10));
 export { pool };
+
+// Última sincronização = quando o servidor recebeu o último envio (UTC, ISO 8601).
+export async function lastSyncIso(userId: string): Promise<string | null> {
+  const r = await queryOne<{ t: string | null }>(
+    `SELECT DATE_FORMAT(COALESCE((SELECT MAX(received_at) FROM anel_raw_ingest WHERE user_id = ?), (SELECT last_sync FROM anel_users WHERE user_id = ?)), '%Y-%m-%dT%H:%i:%sZ') t`,
+    [userId, userId],
+  );
+  return r?.t ?? null;
+}
+
+// Endereço público do site: PUBLIC_URL, senão os headers do proxy. Nunca o host interno.
+const INTERNAL = /^(0\.0\.0\.0|127\.|localhost|\[?::1\]?)(:|$)/i;
+export function publicOrigin(req: Request): string {
+  const env = process.env.PUBLIC_URL?.trim().replace(/\/+$/, "");
+  if (env) return env;
+  const h = req.headers;
+  const host = (h.get("x-forwarded-host") ?? h.get("host") ?? "").split(",")[0].trim();
+  const proto = (h.get("x-forwarded-proto") ?? "https").split(",")[0].trim();
+  if (host && !INTERNAL.test(host)) return `${proto === "http" && !/:\d+$/.test(host) ? "https" : proto}://${host.replace(/:(80|443|3000)$/, "")}`;
+  return "https://rota.bylab21.com";
+}
