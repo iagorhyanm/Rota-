@@ -201,7 +201,7 @@ function Hoje({ s, reload, m, setM, go }: { s: Summary; reload: () => void; m: M
   const tiles = [
     { k: "temp", label: "Temperatura noturna", v: d.temp != null ? `${num(d.temp, 1)} °C` : "–", dt: deltaTxt(D.temp, "°C", 1) },
     { k: "rhr", label: "FC no sono", v: d.rhr != null ? `${d.rhr} bpm` : "–", dt: deltaTxt(D.rhr, "bpm") },
-    { k: "hrv", label: "VFC noturna", v: d.hrv != null ? `${d.hrv} ms` : "–", dt: deltaTxt(D.hrv, "ms", 0, D.hrv != null && B.hrv?.med ? (D.hrv / B.hrv.med) * 100 : undefined) },
+    { k: "hrv", label: "VFC noturna", v: d.hrv != null ? `${num(d.hrv)} ms` : "–", dt: deltaTxt(D.hrv, "ms", 0, D.hrv != null && B.hrv?.med ? (D.hrv / B.hrv.med) * 100 : undefined) },
     { k: "spo2", label: "Oxigênio", v: d.spo2 != null ? `${num(d.spo2)}%` : "–", dt: deltaTxt(D.spo2, "pts") },
     { k: "resp", label: "Respiração", v: d.resp != null ? `${num(d.resp, 1)} rpm` : "–", dt: deltaTxt(D.resp, "rpm", 1) },
     { k: "sono", label: "Sono", v: d.sleep ? hm(d.sleep.total) : "–", dt: d.sleep ? deltaTxt(D.sleep, "h", 1) : "sem dados" },
