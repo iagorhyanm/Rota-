@@ -1,26 +1,24 @@
 {
-  "name": "do-quarto-ao-mundo",
+  "name": "anel",
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "node jogo/build.mjs && next dev",
-    "prebuild": "node jogo/build.mjs",
+    "dev": "next dev",
     "build": "next build --webpack",
     "start": "next start",
-    "sim": "node jogo/sim.mjs"
+    "importar": "node scripts/importar.mjs",
+    "dados-falsos": "node scripts/gerar-dados-falsos.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.18.0",
     "mysql2": "^3.26.5",
     "next": "16.5.1",
     "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "web-push": "^4.0.0"
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@types/node": "^20",
     "@types/react": "^19",
-    "@types/web-push": "^3.6.4",
     "typescript": "^5"
   }
 }

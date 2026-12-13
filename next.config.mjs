@@ -2,17 +2,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: "standalone",
-  serverExternalPackages: ["mysql2", "web-push"],
-  async rewrites() {
-    return [{ source: "/", destination: "/index.html" }];
-  },
+  serverExternalPackages: ["mysql2"],
   async headers() {
-    const noCache = [{ key: "Cache-Control", value: "no-cache" }];
-    return [
-      { source: "/", headers: noCache },
-      { source: "/index.html", headers: noCache },
-      { source: "/sw.js", headers: noCache },
-    ];
+    return [{ source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] }];
   },
 };
 

@@ -1,0 +1,113 @@
+import { randomBytes } from "node:crypto";
+import { gzipSync } from "node:zlib";
+import { execute, pool, query, queryOne } from "../db";
+import { analyze, type Analysis } from "./analyze";
+import { buildDaily, type Daily, type Row, type WRow } from "./daily";
+import type { Sample, Workout } from "./parse";
+import { addDays, dayStart, fromSql, localDay, sqlTs, todayLocal } from "./time";
+
+export type Prof = { user_id: string; name: string; ingest_token: string; last_sync: string | null };
+
+export async function profile(userId: string): Promise<Prof> {
+  let p = await queryOne<Prof>(`SELECT user_id, name, ingest_token, last_sync FROM anel_users WHERE user_id = ?`, [userId]);
+  if (!p) {
+    await execute(`INSERT IGNORE INTO anel_users (user_id, ingest_token) VALUES (?, ?)`, [userId, "anel_" + randomBytes(24).toString("base64url")]);
+    p = (await queryOne<Prof>(`SELECT user_id, name, ingest_token, last_sync FROM anel_users WHERE user_id = ?`, [userId]))!;
+  }
+  return p;
+}
+
+export async function newToken(userId: string) {
+  await profile(userId);
+  const t = "anel_" + randomBytes(24).toString("base64url");
+  await execute(`UPDATE anel_users SET ingest_token = ? WHERE user_id = ?`, [t, userId]);
+  return t;
+}
+
+export async function userByToken(token: string): Promise<Prof | null> {
+  if (!token || token.length < 20) return null;
+  // Opcional: um INGEST_TOKEN fixo no servidor vale para a primeira conta do Anel.
+  if (process.env.INGEST_TOKEN && process.env.INGEST_TOKEN.length >= 20 && token === process.env.INGEST_TOKEN)
+    return queryOne<Prof>(`SELECT user_id, name, ingest_token, last_sync FROM anel_users ORDER BY created_at LIMIT 1`);
+  return queryOne<Prof>(`SELECT user_id, name, ingest_token, last_sync FROM anel_users WHERE ingest_token = ?`, [token]);
+}
+
+export async function saveRaw(userId: string, text: string) {
+  try {
+    const gz = gzipSync(Buffer.from(text));
+    await execute(`INSERT INTO anel_raw_ingest (user_id, bytes, body_gz) VALUES (?, ?, ?)`, [userId, text.length, gz]);
+  } catch (e) {
+    console.error("raw_ingest:", (e as Error).message);
+  }
+}
+
+// Grava amostras e treinos de forma idempotente (chave: métrica + data + fonte).
+export async function upsert(userId: string, samples: Sample[], workouts: Workout[]) {
+  for (let i = 0; i < samples.length; i += 400) {
+    const ch = samples.slice(i, i + 400);
+    await execute(
+      `INSERT INTO anel_samples (user_id, metric, ts, src, agg, v, vmin, vmax, extra) VALUES ${ch.map(() => "(?,?,?,?,?,?,?,?,?)").join(",")}
+       ON DUPLICATE KEY UPDATE agg=VALUES(agg), v=VALUES(v), vmin=VALUES(vmin), vmax=VALUES(vmax), extra=VALUES(extra)`,
+      ch.flatMap((s) => [userId, s.metric, sqlTs(s.ts), s.src, s.agg, s.v, s.vmin, s.vmax, s.extra ? JSON.stringify(s.extra) : null]),
+    );
+  }
+  for (const w of workouts) {
+    await execute(
+      `INSERT INTO anel_workouts (user_id, start_ts, name, end_ts, src, duration_min, kcal, avg_hr, max_hr, extra) VALUES (?,?,?,?,?,?,?,?,?,?)
+       ON DUPLICATE KEY UPDATE end_ts=VALUES(end_ts), src=VALUES(src), duration_min=VALUES(duration_min), kcal=VALUES(kcal), avg_hr=VALUES(avg_hr), max_hr=VALUES(max_hr), extra=VALUES(extra)`,
+      [userId, sqlTs(w.start), w.name, sqlTs(w.end), w.src, w.duration_min, w.kcal, w.avg_hr, w.max_hr, JSON.stringify(w.extra)],
+    );
+  }
+  await execute(`UPDATE anel_users SET last_sync = UTC_TIMESTAMP() WHERE user_id = ?`, [userId]);
+}
+
+// Recalcula os resumos diários de um intervalo de dias.
+export async function recompute(userId: string, fromDay: string, toDay: string) {
+  const lo = sqlTs(new Date(+dayStart(fromDay) - 30 * 3600_000)), hi = sqlTs(new Date(+dayStart(addDays(toDay, 1)) + 15 * 3600_000));
+  const rows = (await query<{ metric: string; ts: Date; src: string; agg: number; v: number | null; vmin: number | null; vmax: number | null; extra: string | null }>(
+    `SELECT metric, ts, src, agg, v, vmin, vmax, extra FROM anel_samples WHERE user_id = ? AND ts BETWEEN ? AND ?`, [userId, lo, hi],
+  )).map<Row>((r) => ({ ...r, ts: fromSql(r.ts), extra: r.extra ? JSON.parse(r.extra) : null }));
+  // vo2 máx: o último valor antes do intervalo também serve.
+  const vo2 = await queryOne<{ ts: Date; v: number; src: string }>(`SELECT ts, v, src FROM anel_samples WHERE user_id = ? AND metric = 'vo2_max' AND ts < ? ORDER BY ts DESC LIMIT 1`, [userId, lo]);
+  if (vo2) rows.push({ metric: "vo2_max", ts: fromSql(vo2.ts), src: vo2.src, agg: 1, v: vo2.v, vmin: null, vmax: null, extra: null });
+  const wrows = (await query<{ start_ts: Date; end_ts: Date; name: string; src: string; duration_min: number; kcal: number; avg_hr: number; max_hr: number }>(
+    `SELECT start_ts, end_ts, name, src, duration_min, kcal, avg_hr, max_hr FROM anel_workouts WHERE user_id = ? AND start_ts BETWEEN ? AND ?`, [userId, lo, hi],
+  )).map<WRow>((w) => ({ ...w, start: fromSql(w.start_ts), end: fromSql(w.end_ts) }));
+
+  for (let d = fromDay; d <= toDay; d = addDays(d, 1)) {
+    const dl = buildDaily(d, rows, wrows);
+    if (dl) await execute(`INSERT INTO anel_daily_metrics (user_id, day, json) VALUES (?,?,?) ON DUPLICATE KEY UPDATE json=VALUES(json)`, [userId, d, JSON.stringify(dl)]);
+  }
+}
+
+export function affectedRange(samples: Sample[], workouts: Workout[]): [string, string] | null {
+  const ds: string[] = [];
+  for (const s of samples) {
+    ds.push(localDay(s.ts));
+    if (s.extra?.end) ds.push(localDay(new Date(String(s.extra.end))));
+  }
+  for (const w of workouts) ds.push(localDay(w.start));
+  if (!ds.length) return null;
+  ds.sort();
+  const today = todayLocal();
+  const end = addDays(ds[ds.length - 1], 1);
+  return [addDays(ds[0], -1), end > today ? today : end];
+}
+
+export type Day = Daily & { a: Analysis };
+
+export async function series(userId: string, days = 400): Promise<Day[]> {
+  const rows = await query<{ day: string | Date; json: string }>(
+    `SELECT day, json FROM anel_daily_metrics WHERE user_id = ? AND day >= ? ORDER BY day`, [userId, addDays(todayLocal(), -days)],
+  );
+  const ser: Daily[] = rows.map((r) => JSON.parse(r.json));
+  const an = analyze(ser);
+  return ser.map((d) => ({ ...d, a: an.get(d.day)! }));
+}
+
+export async function symptoms(userId: string, since: string) {
+  return query<{ day: string | Date; text: string }>(`SELECT day, text FROM anel_symptoms WHERE user_id = ? AND day >= ? ORDER BY day, id`, [userId, since]);
+}
+
+export const dayStr = (d: string | Date) => (d instanceof Date ? d.toISOString().slice(0, 10) : String(d).slice(0, 10));
+export { pool };

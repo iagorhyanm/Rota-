@@ -1,0 +1,514 @@
+"use client";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type Day = any;
+type Summary = { name: string; lastSync: string | null; today: string; days: Day[]; insight: { day: string; insight: any; source: string } | null; symptoms: { day: string; text: string }[] };
+type Tab = "hoje" | "sono" | "tend" | "agente" | "config";
+
+const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+const fd = (d: string) => { const [, m, dd] = d.split("-").map(Number); return `${dd} ${MESES[m - 1]}`; };
+const hm = (h: number | null | undefined) => (h == null ? "–" : `${Math.floor(h)}h${String(Math.round((h % 1) * 60)).padStart(2, "0")}`);
+const STATUS: Record<string, string> = { normal: "Normal", atencao: "Atenção", alerta: "Alerta" };
+const scoreWord = (s: number | null) => (s == null ? "sem dados" : s >= 85 ? "ótima" : s >= 70 ? "boa" : s >= 60 ? "regular" : "baixa");
+
+async function api(path: string, opts?: RequestInit) {
+  const r = await fetch(path, { ...opts, headers: { "content-type": "application/json", ...(opts?.headers ?? {}) } });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || "erro"), { status: r.status });
+  return j;
+}
+
+const Icon = ({ d }: { d: string }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+);
+const IC = {
+  hoje: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+  sono: "M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z",
+  tend: "M4 18l5-6 4 3 7-9",
+  agente: "M5 5h14v10H9l-4 4z",
+  config: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.3l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2.2-1.3L14.3 3h-4l-.4 2.4a7.6 7.6 0 0 0-2.2 1.3l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.6l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2.2 1.3l.4 2.4h4l.4-2.4a7.6 7.6 0 0 0 2.2-1.3l2.4 1 2-3.4-2-1.6c.1-.4.1-.9.1-1.3Z",
+};
+
+/* ---------- medidor em arco (layout de referência) ---------- */
+const MI = {
+  prontidao: "M12 21V11M12 13c0-4 3-7 8-7 0 5-3 8-8 7zM12 15c0-3-2.5-5.5-7-5.5 0 4 2.5 6.5 7 5.5z",
+  sono: "M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z",
+  atividade: "M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 4 4 0-3 0-5 0-8z",
+  estresse: "M3 12h4l2-5 3 10 3-8 2 3h4",
+  radar: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z",
+};
+const Ico = ({ d, size = 16, sw = 1.6 }: { d: string; size?: number; sw?: number }) => (
+  <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
+);
+function ArcHero({ value, pct, icon, caps, headline, blurb }: { value: string | number; pct: number | null; icon: string; caps: string; headline: string; blurb?: string }) {
+  const cx = 170, cy = 250, r = 180, a0 = 215, a1 = 325;
+  const pt = (deg: number, rad: number) => { const t = (deg * Math.PI) / 180; return [cx + rad * Math.cos(t), cy + rad * Math.sin(t)]; };
+  const arc = (f: number, t: number) => { const p = pt(f, r), q = pt(t, r); return `M${p[0].toFixed(1)} ${p[1].toFixed(1)} A${r} ${r} 0 0 1 ${q[0].toFixed(1)} ${q[1].toFixed(1)}`; };
+  const v = Math.max(0, Math.min(100, pct ?? 0));
+  const end = a0 + ((a1 - a0) * v) / 100, dot = pt(end, r);
+  return (
+    <div className="hero2">
+      <svg role="img" aria-label={`${caps}: ${value}`} width="340" height="190" viewBox="0 0 340 190">
+        <path d={arc(pct == null ? a0 : end, a1)} fill="none" stroke="rgba(255,255,255,0.75)" strokeWidth="1.4" strokeLinecap="round" />
+        {pct != null && v > 0 && <path d={arc(a0, end)} fill="none" stroke="#F6F1E8" strokeWidth="5" strokeLinecap="round" />}
+        {pct != null && <circle cx={dot[0]} cy={dot[1]} r="5.5" fill="#fff" />}
+        {[235, 255, 285, 305].map((d) => { const p = pt(d, r + 22); return <circle key={d} cx={p[0]} cy={p[1]} r="2.4" fill="rgba(255,255,255,0.85)" />; })}
+        <text x="10" y="168" fill="rgba(255,255,255,0.9)" fontSize="13" fontFamily="Inter" transform="rotate(-38 18 160)">0</text>
+        <text x="300" y="172" fill="rgba(255,255,255,0.9)" fontSize="13" fontFamily="Inter" transform="rotate(38 312 166)">100</text>
+      </svg>
+      <div className="hico"><Ico d={icon} size={20} /></div>
+      <div className="hval">{value}</div>
+      <div className="hcaps">{caps}</div>
+      <h1 className="hhead">{headline}</h1>
+      {blurb && <p className="hblurb">{blurb}</p>}
+    </div>
+  );
+}
+
+/* ---------- gráfico de linha com a faixa do "meu normal" ---------- */
+function Trend({ days, get, base, unit, k = 0, color = "#9cc8ff", invertBad }: { days: Day[]; get: (d: Day) => number | null; base?: (d: Day) => { med: number; mad: number } | undefined; unit: string; k?: number; color?: string; invertBad?: boolean }) {
+  const W = 340, H = 130, P = 6;
+  const pts = days.map((d, i) => ({ i, v: get(d), b: base?.(d) }));
+  const vals = pts.flatMap((p) => [p.v, p.b ? p.b.med - p.b.mad : null, p.b ? p.b.med + p.b.mad : null]).filter((x): x is number => x != null);
+  if (!pts.some((p) => p.v != null)) return <p className="mut small">Sem dados neste período.</p>;
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  if (hi - lo < 1e-6) { lo -= 1; hi += 1; }
+  const pad = (hi - lo) * 0.12; lo -= pad; hi += pad;
+  const x = (i: number) => P + (days.length < 2 ? (W - 2 * P) / 2 : (i * (W - 2 * P)) / (days.length - 1));
+  const y = (v: number) => H - P - ((v - lo) * (H - 2 * P)) / (hi - lo);
+  const band = pts.filter((p) => p.b);
+  const poly = band.length > 1 ? [...band.map((p) => `${x(p.i)},${y(p.b!.med + p.b!.mad)}`), ...band.slice().reverse().map((p) => `${x(p.i)},${y(p.b!.med - p.b!.mad)}`)].join(" ") : "";
+  let path = "", pen = false;
+  for (const p of pts) { if (p.v == null) { pen = false; continue; } path += `${pen ? "L" : "M"}${x(p.i).toFixed(1)},${y(p.v).toFixed(1)} `; pen = true; }
+  const last = [...pts].reverse().find((p) => p.v != null)!;
+  const out = (p: typeof pts[0]) => p.b && p.v != null && (invertBad ? p.v < p.b.med - p.b.mad * 1.5 : p.v > p.b.med + p.b.mad * 1.5);
+  return (
+    <>
+      <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Último valor ${last.v!.toFixed(k)} ${unit}`}>
+        {poly && <polygon points={poly} fill="rgba(156,200,255,.14)" />}
+        <path d={path} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" />
+        {pts.map((p) => p.v != null && <circle key={p.i} cx={x(p.i)} cy={y(p.v)} r={days.length > 40 ? 1.6 : 2.6} fill={out(p) ? "#f2857a" : color} />)}
+      </svg>
+      <div className="legend"><span>Último: <b style={{ color: "var(--ink)" }}>{last.v!.toFixed(k)} {unit}</b></span>{band.length > 1 && <span><i style={{ background: "rgba(156,200,255,.3)" }} />meu normal</span>}<span>{fd(days[0].day)} – {fd(days[days.length - 1].day)}</span></div>
+    </>
+  );
+}
+
+/* ---------- login ---------- */
+function Login({ onDone }: { onDone: () => void }) {
+  const [email, setEmail] = useState(""), [pw, setPw] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
+  const go = async (kind: "login" | "signup") => {
+    setBusy(true); setErr("");
+    try { await api(`/api/auth/${kind}`, { method: "POST", body: JSON.stringify({ email, password: pw }) }); onDone(); }
+    catch (e: any) { setErr(e.message); } finally { setBusy(false); }
+  };
+  return (
+    <div className="app">
+      <div className="hero" style={{ backgroundImage: "url(/bg/amanhecer.jpg)" }} />
+      <div className="wrap" style={{ paddingTop: "30vh" }}>
+        <div className="brand">Anel</div>
+        <h1 style={{ margin: "8px 0 18px" }}>Seu corpo,<br />no seu padrão.</h1>
+        <form className="card" onSubmit={(e) => { e.preventDefault(); go("login"); }}>
+          <label className="small mut" htmlFor="em">E-mail</label>
+          <input id="em" className="field" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <label className="small mut" htmlFor="pw">Senha</label>
+          <input id="pw" className="field" type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} />
+          {err && <p style={{ color: "var(--bad)" }} className="small">{err}</p>}
+          <div style={{ display: "flex", gap: 8 }}>
+            <button className="btn primary" style={{ flex: 1 }} disabled={busy}>Entrar</button>
+            <button type="button" className="btn" style={{ flex: 1 }} disabled={busy} onClick={() => go("signup")}>Criar conta</button>
+          </div>
+          <p className="small mut" style={{ margin: "12px 0 0" }}>A mesma conta que você já usava neste endereço continua valendo.</p>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Hoje ---------- */
+type Metric = "prontidao" | "sono" | "atividade" | "estresse" | "radar";
+const MLABEL: Record<Metric, string> = { prontidao: "Prontidão", sono: "Sono", atividade: "Atividade", estresse: "Estresse", radar: "Radar" };
+const OK = "#BFE6CF", WARN = "#F2C48A", BAD = "#F2A39A";
+const num = (x: number, k = 0) => x.toLocaleString("pt-BR", { minimumFractionDigits: k, maximumFractionDigits: k });
+const late = (bed?: string | null) => { if (!bed) return false; const [h, m] = bed.split(":").map(Number); const v = (h + 24 - 18) % 24 * 60 + m; return v > 330; }; // depois de 23h30
+function deltaTxt(dv: number | undefined, unit: string, k = 0, pct?: number) {
+  if (dv == null) return "aprendendo";
+  if (pct != null && Math.abs(pct) >= 1) return `${pct > 0 ? "+" : "−"}${Math.abs(Math.round(pct))}% do normal`;
+  const r = Number(dv.toFixed(k));
+  if (r === 0) return "igual ao normal";
+  return `${r > 0 ? "+" : "−"}${num(Math.abs(r), k)} ${unit} do normal`;
+}
+function heroFor(m: Metric, d: Day, a: any) {
+  const sl = d.sleep;
+  if (m === "prontidao") {
+    const v = a.readiness;
+    const st = a.radar.status;
+    const headline = v == null ? "Aprendendo seu padrão" : st === "alerta" ? "Seu corpo pede atenção" : v >= 85 ? "Pode pegar firme" : v >= 70 ? "Bom dia para render" : v >= 60 ? "Vá no seu ritmo" : "Dia de desacelerar";
+    const bad = [...a.parts].sort((x: any, y: any) => x.score - y.score)[0];
+    const blurb = v == null ? `Com 7 dias de dados o Anel passa a comparar você com você. Faltam ${Math.max(0, 7 - a.nBase)}.`
+      : st !== "normal" ? `${a.radar.signals.map((x: any) => x.label).join(", ")} fora do seu normal. Hidrate-se, durma cedo e pegue leve.`
+      : v >= 70 ? `Seu corpo recuperou bem durante a noite.${bad && bad.score < 60 ? ` Só ${bad.label.toLowerCase()} puxou a nota para baixo.` : ""}`
+      : `A recuperação ficou abaixo do seu normal${bad ? `, principalmente por ${bad.label.toLowerCase()}` : ""}. Priorize descanso e uma noite mais cedo.`;
+    return { value: v ?? "–", pct: v, icon: MI.prontidao, caps: "Prontidão", headline, blurb };
+  }
+  if (m === "sono") {
+    const v = a.sleepScore;
+    const headline = !sl ? "Sem sono registrado" : late(sl.bed) && (v ?? 0) >= 65 ? "Boa noite, tarde demais" : v >= 85 ? "Noite excelente" : v >= 70 ? "Boa noite de sono" : v >= 60 ? "Noite razoável" : "Noite curta";
+    const blurb = sl ? `${hm(sl.total)} dormidas${sl.deep ? ` e ${hm(sl.deep)} de sono profundo` : ""}${sl.bed ? `, você deitou às ${sl.bed}` : ""}.${late(sl.bed) ? " O horário também conta." : ""}` : "A noite de hoje ainda não chegou do anel.";
+    return { value: v ?? "–", pct: v, icon: MI.sono, caps: "Sono", headline, blurb };
+  }
+  if (m === "atividade") {
+    const v = a.activity;
+    const w = d.workouts ?? [];
+    const headline = v == null ? "Sem dados de atividade" : v >= 80 ? "No ritmo certo" : v >= 60 ? "Movimento moderado" : "Dia mais parado";
+    const blurb = `${d.steps != null ? `${num(d.steps)} passos` : "Passos sem dados"}${w.length ? ` e ${w.map((x: any) => `${x.name.toLowerCase()} de ${x.min} min`).join(", ")}` : ""}.`;
+    return { value: v ?? "–", pct: v, icon: MI.atividade, caps: "Atividade", headline, blurb };
+  }
+  if (m === "estresse") {
+    const v = a.stress;
+    const headline = v == null ? "Sem dados por hora" : v < 30 ? "Dia tranquilo" : v < 60 ? "Dia moderado" : "Dia puxado";
+    const blurb = v == null ? "O estresse precisa da frequência cardíaca hora a hora, que chega pela automação do Health Auto Export." : "Batimentos acima da sua base em horas paradas contam como estresse.";
+    return { value: v ?? "–", pct: v, icon: MI.estresse, caps: "Estresse", headline, blurb };
+  }
+  const st = a.radar.status;
+  const headline = a.learning ? "Aprendendo seu padrão" : st === "alerta" ? "Pode estar chegando algo" : st === "atencao" ? "Vale ficar de olho" : "Tudo no seu normal";
+  const blurb = a.learning ? "O radar liga quando houver 7 dias de dados para comparar."
+    : st === "normal" ? "Temperatura, batimentos e VFC da noite estão dentro do seu padrão dos últimos 28 dias."
+    : `${a.radar.signals.map((x: any) => x.txt).join("; ")}. Se aparecer febre, falta de ar ou dor forte, procure um médico.`;
+  return { value: st === "normal" ? "OK" : "!", pct: st === "normal" ? 90 : st === "atencao" ? 60 : 35, icon: MI.radar, caps: "Radar de sintomas", headline, blurb };
+}
+const bgFor = (m: Metric, a: any) => {
+  if (!a) return "amanhecer";
+  if (m === "sono") return "noite";
+  if (m === "estresse") return "lago";
+  if (a.radar.status === "alerta") return "floresta";
+  const r = a.readiness ?? 70;
+  return r >= 80 ? "montanha" : r >= 60 ? "amanhecer" : "lago";
+};
+function Hoje({ s, reload, m, setM, go }: { s: Summary; reload: () => void; m: Metric; setM: (m: Metric) => void; go: (t: Tab) => void }) {
+  const d = s.days[s.days.length - 1];
+  const a = d?.a;
+  const [busy, setBusy] = useState(false);
+  const ins = s.insight?.insight;
+  if (!d) return <Empty />;
+  const st = a.radar.status;
+  const vals: Record<Metric, string | number> = { prontidao: a.readiness ?? "–", sono: a.sleepScore ?? "–", atividade: a.activity ?? "–", estresse: a.stress ?? "–", radar: st === "normal" ? "OK" : "!" };
+  const h = heroFor(m, d, a);
+  const refresh = async () => { setBusy(true); try { await api("/api/insight", { method: "POST" }); await reload(); } finally { setBusy(false); } };
+  const sig = new Set(a.radar.signals.map((x: any) => x.k));
+  const B = a.base ?? {}, D = a.delta ?? {};
+  const tiles = [
+    { k: "temp", label: "Temperatura noturna", v: d.temp != null ? `${num(d.temp, 1)} °C` : "–", dt: deltaTxt(D.temp, "°C", 1) },
+    { k: "rhr", label: "FC no sono", v: d.rhr != null ? `${d.rhr} bpm` : "–", dt: deltaTxt(D.rhr, "bpm") },
+    { k: "hrv", label: "VFC noturna", v: d.hrv != null ? `${d.hrv} ms` : "–", dt: deltaTxt(D.hrv, "ms", 0, D.hrv != null && B.hrv?.med ? (D.hrv / B.hrv.med) * 100 : undefined) },
+    { k: "spo2", label: "Oxigênio", v: d.spo2 != null ? `${num(d.spo2)}%` : "–", dt: deltaTxt(D.spo2, "pts") },
+    { k: "resp", label: "Respiração", v: d.resp != null ? `${num(d.resp, 1)} rpm` : "–", dt: deltaTxt(D.resp, "rpm", 1) },
+    { k: "sono", label: "Sono", v: d.sleep ? hm(d.sleep.total) : "–", dt: d.sleep ? deltaTxt(D.sleep, "h", 1) : "sem dados" },
+  ].map((t) => ({ ...t, color: sig.has(t.k) || (t.k === "spo2" && sig.has("spo2b")) ? WARN : t.dt === "aprendendo" || t.dt === "sem dados" ? "rgba(255,255,255,0.6)" : OK }));
+  const word = (x: number) => (x >= 85 ? "Ótima" : x >= 70 ? "Boa" : x >= 60 ? "Regular" : "Baixa");
+  return (
+    <>
+      <div className="chips2" role="tablist" aria-label="Indicadores">
+        {(Object.keys(MLABEL) as Metric[]).map((k) => (
+          <button key={k} role="tab" aria-selected={m === k} className={`chip2${m === k ? " on" : ""}${k === "radar" && st !== "normal" ? " " + st : ""}`} onClick={() => setM(k)}>
+            <span className="disc"><Ico d={MI[k]} /><b>{vals[k]}</b></span>
+            <span className="lab">{MLABEL[k]}</span>
+          </button>
+        ))}
+      </div>
+      <ArcHero {...h} />
+      {a.learning && m !== "radar" && <p className="center small" style={{ opacity: 0.8, marginTop: 10 }}>Aprendendo seu padrão: {a.nBase} de 7 dias para comparar.</p>}
+
+      <div className="stack">
+        <section className="card2" aria-label="Seu agente">
+          <div className="ahead">
+            <span className="aico"><Ico d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z" size={18} /></span>
+            <span style={{ fontSize: 16, fontWeight: 500 }}>Seu agente</span>
+            <span className="when">{fd(d.day)}</span>
+          </div>
+          {ins ? (
+            <>
+              <p className="atitle">{ins.titulo}</p>
+              <p className="atext">{ins.resumo}</p>
+              {ins.destaques?.length > 0 && <ul className="adest">{ins.destaques.map((x: string, i: number) => <li key={i}>{x}</li>)}</ul>}
+              {ins.sugestoes?.length > 0 && <div className="sugs">{ins.sugestoes.map((x: string, i: number) => <div key={i} className="sug">{x}</div>)}</div>}
+              {ins.comparacao_historica && <p className="hist">{ins.comparacao_historica}</p>}
+            </>
+          ) : <p className="atext">Sem análise ainda.</p>}
+          <button className="cta" onClick={() => go("agente")}>Conversar com o agente</button>
+          <div className="afoot">
+            <button className="link" onClick={refresh} disabled={busy}>{busy ? "Atualizando…" : "Atualizar análise"}</button>
+            {s.insight?.source === "local" && <span> · análise automática</span>}
+          </div>
+          <p className="small" style={{ color: "rgba(255,255,255,0.6)", margin: "10px 0 0" }}>É um sinal, não um diagnóstico. Febre, falta de ar, dor forte ou SpO2 muito baixa: procure um médico.</p>
+        </section>
+
+        <section className="card2" aria-label="Radar de sintomas">
+          <div className="rhead">
+            <span className="ctitle">Radar de sintomas</span>
+            <span className="badge" style={{ background: st === "normal" ? OK : st === "atencao" ? WARN : BAD }}>{STATUS[st]}</span>
+          </div>
+          <div className="csub">{a.learning ? `Aprendendo: ${a.nBase} de 7 dias com dados` : "Comparado com seus últimos 28 dias"}</div>
+          <div className="tiles">
+            {tiles.map((t) => (
+              <div className="tile" key={t.k}>
+                <div className="tl">{t.label}</div>
+                <div className="tv">{t.v}</div>
+                <div className="td" style={{ color: t.color }}>{t.dt}</div>
+              </div>
+            ))}
+          </div>
+          {a.similar?.length > 0 && <p className="small" style={{ margin: "14px 0 0", color: "rgba(255,255,255,0.75)" }}>Parecido com: {a.similar.map((x: any) => fd(x.day)).join(", ")}</p>}
+        </section>
+
+        <section className="card2" aria-label="O que pesou na nota">
+          <div className="ctitle">O que pesou na nota</div>
+          <div style={{ marginTop: 6 }}>
+            {a.parts.map((p: any) => (
+              <div className="contrib" key={p.k}>
+                <div className="crow"><span>{p.label}</span><span className="cnote">{word(p.score)}</span></div>
+                <div className="ctrack"><i style={{ width: `${Math.max(3, p.score)}%`, background: p.score < 60 ? "#F2B48A" : "#F6F1E8" }} /></div>
+                {p.note && <div className="cdet">{p.note}</div>}
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {d.workouts?.length > 0 && <section className="card2"><div className="ctitle">Treinos</div>{d.workouts.map((w: any, i: number) => <div className="sig" key={i}><span>{w.name} · {w.start}</span><span className="mut">{w.min} min{w.avg ? ` · FC ${w.avg}` : ""}{w.kcal ? ` · ${w.kcal} kcal` : ""}</span></div>)}</section>}
+      </div>
+    </>
+  );
+}
+
+function Empty() {
+  return <section className="card" style={{ marginTop: 40 }}><h3>Nenhum dado ainda</h3><p className="mut">Configure o Health Auto Export para enviar seus dados. O endereço e o token estão em <b>Ajustes</b>.</p></section>;
+}
+
+/* ---------- Sono ---------- */
+const STC: Record<string, string> = { deep: "#5b7cfa", core: "#8fb0ff", light: "#8fb0ff", rem: "#c3a7ff", awake: "#f2c66d", asleep: "#8fb0ff" };
+function Sono({ s }: { s: Summary }) {
+  const days = s.days.filter((d: Day) => d.sleep);
+  const d = days[days.length - 1];
+  const last30 = s.days.slice(-30);
+  if (!d) return <Empty />;
+  const sl = d.sleep;
+  const lvl: Record<string, number> = { awake: 0, rem: 1, core: 2, light: 2, asleep: 2, deep: 3 };
+  return (
+    <>
+      <ArcHero value={d.a.sleepScore ?? "–"} pct={d.a.sleepScore} icon={MI.sono} caps={`Sono · ${scoreWord(d.a.sleepScore)}`} headline={`${hm(sl.total)} de sono`} />
+      <p className="center small" style={{ opacity: 0.8, marginTop: 10 }}>{fd(d.day)} · dormiu {sl.bed ?? "?"} · acordou {sl.wake ?? "?"} · fonte {/halo/i.test(sl.src) ? "anel HALO" : "Apple Watch"}</p>
+      <section className="card">
+        <div className="kicker">Hipnograma</div>
+        {sl.stages?.length ? (() => {
+          const t0 = Date.parse(sl.stages[0].s), t1 = Date.parse(sl.stages[sl.stages.length - 1].e), W = 340, H = 120;
+          return <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Fases do sono ao longo da noite">
+            {["Acordado", "REM", "Leve", "Profundo"].map((t, i) => <text key={t} x="0" y={14 + i * 30} fill="rgba(232,240,248,.5)" fontSize="9">{t}</text>)}
+            {sl.stages.map((x: any, i: number) => { const a = 52 + ((Date.parse(x.s) - t0) / (t1 - t0)) * (W - 56), b = 52 + ((Date.parse(x.e) - t0) / (t1 - t0)) * (W - 56); const L = lvl[x.st] ?? 2; return <rect key={i} x={a} y={4 + L * 30} width={Math.max(1, b - a)} height={18} rx="3" fill={STC[x.st] ?? "#8fb0ff"} />; })}
+          </svg>;
+        })() : (
+          <>
+            <div style={{ display: "flex", height: 26, borderRadius: 10, overflow: "hidden", marginTop: 8 }}>
+              {(["deep", "core", "rem", "awake"] as const).map((k) => sl[k] ? <div key={k} style={{ flex: sl[k], background: STC[k] }} title={k} /> : null)}
+            </div>
+            <p className="small mut" style={{ margin: "8px 0 0" }}>Os dados desta noite vieram resumidos (sem estágio por estágio). Com a automação ligada, o hipnograma aparece completo.</p>
+          </>
+        )}
+        <div className="legend">
+          <span><i style={{ background: STC.deep }} />Profundo {hm(sl.deep)}</span><span><i style={{ background: STC.core }} />Leve {hm(sl.core)}</span><span><i style={{ background: STC.rem }} />REM {hm(sl.rem)}</span><span><i style={{ background: STC.awake }} />Acordado {hm(sl.awake)}</span>
+        </div>
+        {sl.eff != null && <p className="small mut" style={{ margin: "8px 0 0" }}>Eficiência {Math.round(sl.eff * 100)}%</p>}
+      </section>
+      <section className="card">
+        <div className="kicker">Últimos 30 dias</div>
+        <svg className="chart" viewBox="0 0 340 140" role="img" aria-label="Horas de sono por noite">
+          {[6, 8].map((h) => <g key={h}><line x1="0" x2="340" y1={130 - h * 12} y2={130 - h * 12} stroke="rgba(255,255,255,.12)" strokeDasharray="3 4" /><text x="336" y={126 - h * 12} fill="rgba(232,240,248,.5)" fontSize="9" textAnchor="end">{h}h</text></g>)}
+          {last30.map((x: Day, i: number) => { const w = 340 / 30, sx = i * w + 1; if (!x.sleep) return null; let y = 130; return <g key={x.day}>{(["deep", "core", "rem"] as const).map((k) => { const v = x.sleep[k]; if (!v) return null; const h = v * 12; y -= h; return <rect key={k} x={sx} y={y} width={w - 2} height={h} fill={STC[k]} />; })}{!x.sleep.deep && !x.sleep.core && <rect x={sx} y={130 - x.sleep.total * 12} width={w - 2} height={x.sleep.total * 12} fill="#8fb0ff" />}</g>; })}
+        </svg>
+      </section>
+      <section className="card">
+        <div className="kicker">Horário de dormir</div>
+        <svg className="chart" viewBox="0 0 340 120" role="img" aria-label="Horário em que você dormiu a cada noite">
+          {[[22, "22h"], [23.5, "23h30"], [1, "1h"], [3, "3h"]].map(([h, t]) => { const yy = 10 + ((((h as number) + 24 - 21) % 24) / 7) * 100; return <g key={String(t)}><line x1="0" x2="340" y1={yy} y2={yy} stroke={t === "23h30" ? "rgba(127,214,176,.45)" : "rgba(255,255,255,.1)"} strokeDasharray="3 4" /><text x="2" y={yy - 3} fill="rgba(232,240,248,.5)" fontSize="9">{t}</text></g>; })}
+          {last30.map((x: Day, i: number) => { if (!x.sleep?.bed) return null; const [h, m] = x.sleep.bed.split(":").map(Number); const v = ((h + m / 60 + 24 - 21) % 24); const yy = 10 + (Math.min(7, v) / 7) * 100; return <circle key={x.day} cx={12 + i * (320 / 29)} cy={yy} r="3.5" fill={v > 2.5 + 1.5 ? "#f2c66d" : "#9cc8ff"} />; })}
+        </svg>
+        <p className="small mut" style={{ margin: "6px 0 0" }}>Linha verde: 23h30. Dormir depois disso pesa na nota do sono, e variar muito o horário também.</p>
+      </section>
+    </>
+  );
+}
+
+/* ---------- Tendências ---------- */
+function Tend({ s }: { s: Summary }) {
+  const [n, setN] = useState(30);
+  const days = s.days.slice(-n);
+  if (!days.length) return <Empty />;
+  const B = (k: string) => (d: Day) => d.a.base[k];
+  return (
+    <>
+      <h1 style={{ marginTop: 26 }}>Tendências</h1>
+      <div style={{ marginTop: 14 }} className="seg" role="tablist">{[7, 30, 90].map((x) => <button key={x} role="tab" aria-selected={n === x} className={n === x ? "on" : ""} onClick={() => setN(x)}>{x} dias</button>)}</div>
+      <section className="card"><h3>VFC (RMSSD, anel)</h3><Trend days={days} get={(d) => d.hrv} base={B("hrv")} unit="ms" invertBad /></section>
+      <section className="card"><h3>FC de repouso</h3><Trend days={days} get={(d) => d.rhr} base={B("rhr")} unit="bpm" color="#f2a7a0" /></section>
+      <section className="card"><h3>Temperatura noturna</h3><Trend days={days} get={(d) => d.temp} base={B("temp")} unit="°C" k={2} color="#f2c66d" /></section>
+      <section className="card"><h3>Respiração</h3><Trend days={days} get={(d) => d.resp} base={B("resp")} unit="rpm" k={1} color="#7fd6b0" /></section>
+      <section className="card"><h3>SpO2</h3><Trend days={days} get={(d) => d.spo2} base={B("spo2")} unit="%" k={1} color="#c3a7ff" invertBad /></section>
+      <section className="card"><h3>Sono</h3><Trend days={days} get={(d) => d.sleep?.total ?? null} base={B("sleep")} unit="h" k={1} color="#8fb0ff" invertBad /></section>
+      <section className="card"><h3>VFC do Apple Watch (SDNN)</h3><p className="small mut" style={{ margin: 0 }}>Escala diferente da do anel, por isso fica separada.</p><Trend days={days} get={(d) => d.sdnn} base={B("sdnn")} unit="ms" color="#9cc8ff" invertBad /></section>
+    </>
+  );
+}
+
+/* ---------- Agente ---------- */
+function Agente({ s }: { s: Summary }) {
+  const [msgs, setMsgs] = useState<{ role: string; text: string }[]>([]);
+  const [text, setText] = useState(""), [busy, setBusy] = useState(false);
+  const end = useRef<HTMLDivElement>(null);
+  useEffect(() => { api("/api/chat").then((j) => setMsgs(j.messages)).catch(() => {}); }, []);
+  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [msgs, busy]);
+  const send = async (t = text) => {
+    t = t.trim(); if (!t || busy) return;
+    setMsgs((m) => [...m, { role: "user", text: t }]); setText(""); setBusy(true);
+    try { const r = await api("/api/chat", { method: "POST", body: JSON.stringify({ text: t }) }); setMsgs((m) => [...m, { role: "agent", text: r.reply + (r.registered?.length ? `\n\nRegistrei: ${r.registered.join(", ")}.` : "") }]); }
+    catch { setMsgs((m) => [...m, { role: "agent", text: "Não consegui responder agora. Tenta de novo." }]); }
+    finally { setBusy(false); }
+  };
+  return (
+    <>
+      <h1 style={{ marginTop: 26 }}>Agente</h1>
+      <p className="mut small">Pergunte sobre seus dados ou registre como está se sentindo. O que você contar entra na análise dos próximos dias.</p>
+      {s.symptoms.length > 0 && <section className="card"><div className="kicker">Registros dos últimos 30 dias</div>{s.symptoms.slice(-6).map((x, i) => <div className="sig" key={i}><span>{x.text}</span><span className="mut small">{fd(x.day)}</span></div>)}</section>}
+      <div className="chat">
+        {msgs.length === 0 && <div className="chips">{["Como estou hoje comparado ao meu normal?", "Estou com dor de garganta", "Posso treinar pesado hoje?", "Como foi meu sono na última semana?"].map((q) => <button key={q} onClick={() => send(q)}>{q}</button>)}</div>}
+        {msgs.map((m, i) => <div key={i} className={`msg ${m.role === "user" ? "user" : "agent"}`}>{m.text}</div>)}
+        {busy && <div className="msg agent"><span className="typing"><i /><i /><i /></span></div>}
+        <div ref={end} />
+      </div>
+      <form className="compose" onSubmit={(e) => { e.preventDefault(); send(); }}>
+        <textarea rows={1} value={text} onChange={(e) => setText(e.target.value)} placeholder="Escreva para o Anel" aria-label="Mensagem" onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
+        <button className="btn primary" disabled={busy || !text.trim()}>Enviar</button>
+      </form>
+    </>
+  );
+}
+
+/* ---------- Ajustes ---------- */
+function Config({ reload, onLogout }: { reload: () => void; onLogout: () => void }) {
+  const [c, setC] = useState<any>(null), [show, setShow] = useState(false), [name, setName] = useState(""), [msg, setMsg] = useState(""), [imp, setImp] = useState("");
+  const load = useCallback(() => api("/api/settings").then((j) => { setC(j); setName(j.name); }), []);
+  useEffect(() => { load(); }, [load]);
+  if (!c) return <p className="mut" style={{ marginTop: 40 }}>Carregando…</p>;
+  const copy = async (t: string) => { try { await navigator.clipboard.writeText(t); setMsg("Copiado"); setTimeout(() => setMsg(""), 1500); } catch {} };
+  return (
+    <>
+      <h1 style={{ marginTop: 26 }}>Ajustes</h1>
+      <section className="card">
+        <div className="kicker">Sincronização</div>
+        <p>Última: <b>{c.lastSync ? new Date(c.lastSync.replace(" ", "T") + "Z").toLocaleString("pt-BR", { timeZone: "America/Belem" }) : "nunca"}</b></p>
+        <p className="small mut">{c.days} dias com dados{c.first ? ` (${String(c.first).slice(0, 10)} a ${String(c.last).slice(0, 10)})` : ""} · {c.envios} envio(s) recebido(s) · IA {c.ia ? "ligada" : "desligada"}</p>
+      </section>
+      <section className="card">
+        <div className="kicker">Health Auto Export · REST API</div>
+        <p className="small mut" style={{ margin: 0 }}>URL</p>
+        <div className="code">{c.endpoint}</div>
+        <button className="link" onClick={() => copy(c.endpoint)}>Copiar URL</button>
+        <p className="small mut" style={{ margin: "12px 0 0" }}>Header</p>
+        <div className="code">Authorization: Bearer {show ? c.token : "••••••••••••••••"}</div>
+        <div style={{ display: "flex", gap: 14 }}>
+          <button className="link" onClick={() => setShow(!show)}>{show ? "Esconder" : "Mostrar token"}</button>
+          <button className="link" onClick={() => copy(c.token)}>Copiar token</button>
+          <button className="link" style={{ color: "var(--bad)" }} onClick={async () => { if (confirm("Gerar um token novo? O antigo para de funcionar e você precisa trocar no Health Auto Export.")) { await api("/api/settings", { method: "POST", body: JSON.stringify({ action: "token" }) }); load(); } }}>Gerar novo</button>
+        </div>
+        {msg && <p className="small" style={{ color: "var(--ok)", margin: "8px 0 0" }}>{msg}</p>}
+        <ol className="small mut" style={{ paddingLeft: 18, marginBottom: 0 }}>
+          <li>No app Health Auto Export: Automações → nova automação → <b>REST API</b>.</li>
+          <li>Cole a URL acima. Em Headers, adicione <b>Authorization</b> com o valor <b>Bearer</b> + espaço + token.</li>
+          <li>Formato <b>JSON</b>, versão 2. Dados: Health Metrics (e Workouts). Agrupamento: <b>nenhum / padrão</b> (sem agrupar por dia).</li>
+          <li>Métricas: VFC, frequência cardíaca, FC de repouso, temperatura corporal, temperatura do pulso, frequência respiratória, oxigênio no sangue, análise do sono, passos, energia ativa, VO2 máx.</li>
+          <li>Período: "desde a última sincronização"; frequência: a cada hora.</li>
+        </ol>
+      </section>
+      <section className="card">
+        <div className="kicker">Importar arquivo</div>
+        <p className="small mut">Para a carga inicial: exporte do Health Auto Export em JSON (30 a 90 dias) e escolha o arquivo aqui.</p>
+        <label className="btn" style={{ display: "inline-block" }}>
+          {imp || "Escolher arquivo .json"}
+          <input type="file" accept=".json,application/json" style={{ display: "none" }} onChange={async (e) => {
+            const f = e.target.files?.[0]; if (!f) return;
+            setImp("Enviando…");
+            try {
+              const r = await fetch("/api/ingest", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${c.token}` }, body: await f.text() });
+              const j = await r.json();
+              setImp(r.ok ? `Importado: ${j.amostras} amostras, ${j.treinos} treinos` : `Erro: ${j.error}`);
+              if (r.ok) { load(); reload(); }
+            } catch { setImp("Erro ao enviar o arquivo"); }
+            e.target.value = "";
+          }} />
+        </label>
+      </section>
+      <section className="card">
+        <div className="kicker">Perfil</div>
+        <label className="small mut" htmlFor="nm">Como o agente te chama</label>
+        <input id="nm" className="field" value={name} onChange={(e) => setName(e.target.value)} />
+        <button className="btn" onClick={async () => { await api("/api/settings", { method: "POST", body: JSON.stringify({ name }) }); reload(); setMsg("Salvo"); }}>Salvar</button>
+        <p className="small mut" style={{ margin: "12px 0 0" }}>Conta: {c.email}</p>
+        <button className="btn" style={{ marginTop: 10 }} onClick={onLogout}>Sair</button>
+      </section>
+      <p className="small mut center" style={{ margin: "20px 0" }}>O Anel mostra sinais, não diagnósticos. Em caso de dúvida sobre sua saúde, fale com um médico.</p>
+    </>
+  );
+}
+
+/* ---------- app ---------- */
+export default function Page() {
+  const [auth, setAuth] = useState<"?" | "in" | "out">("?");
+  const [s, setS] = useState<Summary | null>(null);
+  const [tab, setTab] = useState<Tab>("hoje");
+  const [err, setErr] = useState("");
+  const load = useCallback(async () => {
+    try { setS(await api("/api/summary")); setAuth("in"); setErr(""); }
+    catch (e: any) { if (e.status === 401) setAuth("out"); else { setErr("Não consegui carregar seus dados agora."); setAuth("in"); } }
+  }, []);
+  useEffect(() => { load(); if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {}); }, [load]);
+  useEffect(() => { window.scrollTo(0, 0); }, [tab]);
+
+  const [m, setM] = useState<Metric>("prontidao");
+  const bg = useMemo(() => {
+    if (tab === "sono") return "noite";
+    return bgFor(tab === "hoje" ? m : "prontidao", s?.days[s.days.length - 1]?.a);
+  }, [s, tab, m]);
+
+  if (auth === "?") return <div className="app"><div className="hero" style={{ backgroundImage: "url(/bg/amanhecer.jpg)" }} /></div>;
+  if (auth === "out") return <Login onDone={load} />;
+  const share = async () => {
+    const ins = s?.insight?.insight;
+    const text = ins ? `${ins.titulo}. ${ins.resumo}` : "Anel";
+    try { if (navigator.share) await navigator.share({ title: "Anel", text }); else await navigator.clipboard.writeText(text); } catch {}
+  };
+  return (
+    <div className="app">
+      <div className="hero" style={{ backgroundImage: `url(/bg/${bg}.jpg)` }} />
+      <div className="wrap">
+        <header className="bar2">
+          <button aria-label="Ajustes" className="ib" onClick={() => setTab("config")}><Ico d="M3.5 6.5h17M3.5 12h17M3.5 17.5h17" size={26} sw={1.5} /></button>
+          <div className="mark">ANEL</div>
+          <div style={{ display: "flex", gap: 2 }}>
+            <button aria-label="Compartilhar análise" className="ib" onClick={share}><Ico d="M12 15V4M8 8l4-4 4 4M5 12v7h14v-7" size={24} sw={1.5} /></button>
+            <button aria-label="Sincronização e token" className="ib" onClick={() => setTab("config")}><Ico d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z" size={26} sw={1.5} /></button>
+          </div>
+        </header>
+        {err && <section className="card"><p>{err}</p><button className="btn" onClick={load}>Tentar de novo</button></section>}
+        {s && tab === "hoje" && <Hoje s={s} reload={load} m={m} setM={setM} go={setTab} />}
+        {s && tab === "sono" && <Sono s={s} />}
+        {s && tab === "tend" && <Tend s={s} />}
+        {s && tab === "agente" && <Agente s={s} />}
+        {tab === "config" && <Config reload={load} onLogout={async () => { await api("/api/auth/logout", { method: "POST" }).catch(() => {}); setS(null); setAuth("out"); }} />}
+      </div>
+      <nav className="pill2" aria-label="Navegação principal">
+        {([["hoje", "Hoje"], ["sono", "Sono"], ["tend", "Tendências"], ["agente", "Agente"]] as [Tab, string][]).map(([k, l]) => (
+          <button key={k} className={tab === k ? "on" : ""} aria-current={tab === k ? "page" : undefined} onClick={() => setTab(k)}><Icon d={IC[k]} />{l}</button>
+        ))}
+      </nav>
+    </div>
+  );
+}
