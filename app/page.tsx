@@ -3,8 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Day = any;
-type Summary = { name: string; lastSync: string | null; today: string; days: Day[]; insight: { day: string; insight: any; source: string } | null; symptoms: { day: string; text: string }[] };
-type Tab = "hoje" | "sono" | "tend" | "agente" | "config";
+type Summary = { name: string; appName?: string; lastSync: string | null; today: string; days: Day[]; insight: { day: string; insight: any; source: string } | null; symptoms: { day: string; text: string }[] };
+type Tab = "hoje" | "sono" | "tend" | "agente" | "config" | "log";
 
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const fd = (d: string) => { const [, m, dd] = d.split("-").map(Number); return `${dd} ${MESES[m - 1]}`; };
@@ -50,6 +50,7 @@ const IC = {
   sono: "M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z",
   tend: "M4 18l5-6 4 3 7-9",
   agente: "M5 5h14v10H9l-4 4z",
+  log: "M4 6h16M4 12h10M4 18h7M17 15l2 2 3-4",
   config: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.3l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2.2-1.3L14.3 3h-4l-.4 2.4a7.6 7.6 0 0 0-2.2 1.3l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.6l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2.2 1.3l.4 2.4h4l.4-2.4a7.6 7.6 0 0 0 2.2-1.3l2.4 1 2-3.4-2-1.6c.1-.4.1-.9.1-1.3Z",
 };
 
@@ -449,6 +450,88 @@ function Agente({ s }: { s: Summary }) {
   );
 }
 
+/* ---------- Envios e medições ---------- */
+const MET: Record<string, [string, string, number]> = {
+  heart_rate: ["Frequência cardíaca", "bpm", 0], resting_heart_rate: ["FC de repouso", "bpm", 0],
+  heart_rate_variability_rmssd: ["VFC (RMSSD, anel)", "ms", 0], heart_rate_variability: ["VFC (SDNN, Watch)", "ms", 0],
+  body_temperature: ["Temperatura corporal", "°C", 2], apple_sleeping_wrist_temperature: ["Temperatura do pulso", "°C", 2],
+  blood_oxygen_saturation: ["Oxigênio (SpO2)", "%", 0], respiratory_rate: ["Respiração", "rpm", 1],
+  step_count: ["Passos", "", 0], active_energy: ["Energia ativa", "kcal", 0], basal_energy_burned: ["Energia basal", "kcal", 0],
+  vo2_max: ["VO2 máx", "", 1], sleep_analysis: ["Sono", "h", 1], sleep_stage: ["Fases do sono", "", 0],
+  walking_running_distance: ["Distância", "km", 2], apple_exercise_time: ["Minutos de exercício", "min", 0], apple_stand_hour: ["Horas em pé", "", 0],
+};
+const metName = (k: string) => MET[k]?.[0] ?? k.replace(/_/g, " ");
+const metVal = (k: string, v: number | null) => {
+  if (v == null) return "–";
+  const [, u, d] = MET[k] ?? ["", "", 1];
+  if (k === "sleep_analysis") return hm(v);
+  return `${v.toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d })}${u ? " " + u : ""}`;
+};
+const hora = (v: string | null) => { const d = toDate(v); return d ? d.toLocaleTimeString("pt-BR", { timeZone: "America/Belem", hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "–"; };
+const diaHora = (v: string | null) => { const d = toDate(v); if (!d) return "–"; const h = hora(v); return belemDay(d) === belemDay(new Date()) ? h : `${d.toLocaleDateString("pt-BR", { timeZone: "America/Belem", day: "numeric", month: "short" })} ${h}`; };
+const diaSo = (v: string | null) => { const d = toDate(v); if (!d) return "–"; return belemDay(d) === belemDay(new Date()) ? "hoje (resumo)" : `${d.toLocaleDateString("pt-BR", { timeZone: "UTC", day: "numeric", month: "short" })} (resumo)`; };
+const MAIN = ["heart_rate", "heart_rate_variability_rmssd", "heart_rate_variability", "resting_heart_rate", "body_temperature", "apple_sleeping_wrist_temperature", "blood_oxygen_saturation", "respiratory_rate", "sleep_analysis", "step_count", "active_energy"];
+const kb = (b: number) => (b < 1024 ? `${b} B` : b < 1048576 ? `${(b / 1024).toFixed(1).replace(".", ",")} KB` : `${(b / 1048576).toFixed(1).replace(".", ",")} MB`);
+
+function Envios() {
+  const [d, setD] = useState<any>(null), [open, setOpen] = useState<number | null>(null), [err, setErr] = useState(false), [maisM, setMaisM] = useState(false);
+  const load = useCallback(() => api("/api/log").then((j) => { setD(j); setErr(false); }).catch(() => setErr(true)), []);
+  useEffect(() => { load(); const t = setInterval(load, 20000); return () => clearInterval(t); }, [load]);
+  return (
+    <>
+      <h1 style={{ marginTop: 26 }}>Envios e medições</h1>
+      <p className="small" style={{ color: "rgba(255,255,255,.75)", margin: "8px 0 0" }}>O que o Health Auto Export mandou para cá, com a hora. Atualiza sozinho a cada 20 segundos.</p>
+      {err && <p className="small" style={{ color: "var(--bad)" }}>Não consegui carregar agora.</p>}
+      {!d ? <p className="mut" style={{ marginTop: 30 }}>Carregando…</p> : (
+        <div className="stack" style={{ marginTop: 18 }}>
+          <section className="card2">
+            <div className="ctitle">Últimas medições</div>
+            <div className="csub">O valor mais recente de cada métrica e quando foi medido</div>
+            {d.ultimas.length === 0 ? <p className="csub" style={{ marginTop: 12 }}>Nada recebido ainda.</p> : (
+              <div style={{ marginTop: 10 }}>
+                {d.ultimas.filter((u: any) => MAIN.includes(u.metric) || maisM).sort((a: any, b: any) => (MAIN.indexOf(a.metric) + 1 || 99) - (MAIN.indexOf(b.metric) + 1 || 99)).map((u: any) => (
+                  <div className="lrow" key={u.metric}>
+                    <div><div>{metName(u.metric)}</div><div className="lsub">{/halo/i.test(u.src) ? "anel HALO" : u.src}{u.agg ? " · resumo do dia" : ""}</div></div>
+                    <div style={{ textAlign: "right" }}><div className="lval">{metVal(u.metric, u.v)}</div><div className="lsub">{u.agg ? diaSo(u.ts) : diaHora(u.ts)}</div></div>
+                  </div>
+                ))}
+                {d.ultimas.some((u: any) => !MAIN.includes(u.metric)) && <button className="link" style={{ marginTop: 8 }} onClick={() => setMaisM(!maisM)}>{maisM ? "Mostrar só as principais" : `Ver outras métricas (${d.ultimas.filter((u: any) => !MAIN.includes(u.metric)).length})`}</button>}
+              </div>
+            )}
+          </section>
+          <section className="card2">
+            <div className="ctitle">Envios recebidos</div>
+            <div className="csub">{d.envios.length ? `Os últimos ${d.envios.length}, do mais novo para o mais antigo. Toque para ver as métricas.` : "Nenhum envio registrado ainda. Os envios passam a aparecer aqui a partir desta versão."}</div>
+            <div style={{ marginTop: 10 }}>
+              {d.envios.map((e: any) => {
+                const ks = Object.keys(e.metrics).sort((a, b) => e.metrics[b] - e.metrics[a]);
+                return (
+                  <button key={e.id} className="lrow lbtn" aria-expanded={open === e.id} onClick={() => setOpen(open === e.id ? null : e.id)}>
+                    <div style={{ display: "flex", gap: 10, alignItems: "center", width: "100%" }}>
+                      <i className={`ldot${e.ok ? "" : " bad"}`} />
+                      <div style={{ flex: 1, textAlign: "left" }}>
+                        <div>{diaHora(e.at)}</div>
+                        <div className="lsub">{e.ok ? `${e.samples} medições${e.workouts ? ` · ${e.workouts} treinos` : ""} · ${ks.length} métricas` : `erro: ${e.error ?? "falhou"}`}</div>
+                      </div>
+                      <div className="lsub" style={{ textAlign: "right" }}>{kb(e.bytes)}{e.ms != null ? <><br />{e.ms} ms</> : null}</div>
+                    </div>
+                    {open === e.id && (
+                      <div className="ldet">
+                        {e.first && <div className="lsub" style={{ marginBottom: 6 }}>Medições de {diaHora(e.first)} a {diaHora(e.last)}</div>}
+                        {ks.length ? ks.map((k) => <div key={k} className="lkv"><span>{metName(k)}</span><span>{e.metrics[k]}</span></div>) : <div className="lsub">Envio vazio (nenhuma medição nova).</div>}
+                      </div>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        </div>
+      )}
+    </>
+  );
+}
+
 /* ---------- Ajustes ---------- */
 function Config({ reload, onLogout }: { reload: () => void; onLogout: () => void }) {
   const [c, setC] = useState<any>(null), [show, setShow] = useState(false), [name, setName] = useState(""), [msg, setMsg] = useState(""), [imp, setImp] = useState("");
@@ -516,6 +599,22 @@ function Config({ reload, onLogout }: { reload: () => void; onLogout: () => void
   );
 }
 
+/* ---------- nome no topo (editável) ---------- */
+function Brand({ name, onSave }: { name: string; onSave: (v: string) => Promise<void> }) {
+  const [ed, setEd] = useState(false), [v, setV] = useState(name);
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (!ed) setV(name); }, [name, ed]);
+  useEffect(() => { if (ed) ref.current?.select(); }, [ed]);
+  const done = async () => { setEd(false); const t = v.trim(); if (t && t !== name) await onSave(t).catch(() => setV(name)); else setV(name); };
+  // Nomes longos: menos espaçamento e recuo, mesma fonte.
+  const fit = (n: string) => (n.length <= 6 ? undefined : n.length <= 9 ? { letterSpacing: ".2em", paddingLeft: 40 } : { letterSpacing: ".1em", fontSize: n.length <= 14 ? 18 : 15, paddingLeft: 24 });
+  if (!ed) return <button className="mark" style={fit(name)} aria-label={`${name}. Toque para mudar o nome`} onClick={() => setEd(true)}>{name}</button>;
+  return (
+    <input ref={ref} className="mark markin" value={v} maxLength={24} aria-label="Nome no topo" autoCapitalize="characters" enterKeyHint="done"
+      onChange={(e) => setV(e.target.value)} onBlur={done} onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") { setV(name); setEd(false); } }} />
+  );
+}
+
 /* ---------- app ---------- */
 export default function Page() {
   const [auth, setAuth] = useState<"?" | "in" | "out">("?");
@@ -529,7 +628,7 @@ export default function Page() {
   useEffect(() => { load(); if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {}); }, [load]);
   useEffect(() => { window.scrollTo(0, 0); }, [tab]);
 
-  const [syncing, setSyncing] = useState(false), [toast, setToast] = useState("");
+  const [syncing, setSyncing] = useState(false), [toast, setToast] = useState(""), [menu, setMenu] = useState(false);
   const [m, setM] = useState<Metric>("prontidao");
   const bg = useMemo(() => {
     if (tab === "sono") return "noite";
@@ -557,19 +656,29 @@ export default function Page() {
       <div className="hero" style={{ backgroundImage: `url(/bg/${bg}.jpg)` }} />
       <div className="wrap">
         <header className="bar2">
-          <button aria-label="Ajustes" className="ib" onClick={() => setTab("config")}><Ico d="M3.5 6.5h17M3.5 12h17M3.5 17.5h17" size={26} sw={1.5} /></button>
-          <div className="mark">ANEL</div>
+          <button aria-label="Menu" aria-expanded={menu} className="ib" onClick={() => setMenu(!menu)}><Ico d="M3.5 6.5h17M3.5 12h17M3.5 17.5h17" size={26} sw={1.5} /></button>
+          <Brand name={s?.appName ?? "Anel"} onSave={async (v) => { const j = await api("/api/settings", { method: "POST", body: JSON.stringify({ appName: v }) }); setS((x) => (x ? { ...x, appName: j.appName } : x)); }} />
           <div style={{ display: "flex", gap: 2 }}>
             <button aria-label="Compartilhar análise" className="ib" onClick={share}><Ico d="M12 15V4M8 8l4-4 4 4M5 12v7h14v-7" size={24} sw={1.5} /></button>
             <button aria-label="Atualizar dados" className={`ib${syncing ? " spin" : ""}`} disabled={syncing} onClick={sync}><Ico d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4.5h-4.5" size={25} sw={1.6} /></button>
           </div>
         </header>
+        {menu && (
+          <>
+            <div className="scrim" onClick={() => setMenu(false)} />
+            <nav className="menu" aria-label="Menu">
+              <button onClick={() => { setTab("log"); setMenu(false); }}><Ico d="M4 6h16M4 12h10M4 18h7M17 15l2 2 3-4" size={20} />Envios e medições</button>
+              <button onClick={() => { setTab("config"); setMenu(false); }}><Ico d={IC.config} size={20} />Ajustes</button>
+            </nav>
+          </>
+        )}
         {toast && <div className="toast" role="status">{toast}</div>}
         {err && <section className="card"><p>{err}</p><button className="btn" onClick={load}>Tentar de novo</button></section>}
         {s && tab === "hoje" && <Hoje s={s} reload={load} m={m} setM={setM} go={setTab} />}
         {s && tab === "sono" && <Sono s={s} />}
         {s && tab === "tend" && <Tend s={s} />}
         {s && tab === "agente" && <Agente s={s} />}
+        {tab === "log" && <Envios />}
         {tab === "config" && <Config reload={load} onLogout={async () => { await api("/api/auth/logout", { method: "POST" }).catch(() => {}); setS(null); setAuth("out"); }} />}
       </div>
       <nav className="pill2" aria-label="Navegação principal">

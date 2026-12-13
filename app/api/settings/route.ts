@@ -1,5 +1,5 @@
 import { getUser } from "@/lib/auth";
-import { lastSyncIso, newToken, profile, publicOrigin } from "@/lib/anel/store";
+import { lastSyncIso, newToken, profile, publicOrigin, setAppName } from "@/lib/anel/store";
 import { execute, queryOne } from "@/lib/db";
 
 export async function GET(req: Request) {
@@ -15,6 +15,7 @@ export async function POST(req: Request) {
   const u = await getUser();
   if (!u) return Response.json({ error: "login" }, { status: 401 });
   const b = await req.json().catch(() => ({}));
+  if (typeof b?.appName === "string") return Response.json({ appName: await setAppName(u.id, b.appName) });
   if (b?.action === "token") return Response.json({ token: await newToken(u.id) });
   if (typeof b?.name === "string" && b.name.trim()) {
     await profile(u.id);

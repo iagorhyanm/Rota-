@@ -132,3 +132,52 @@ export function publicOrigin(req: Request): string {
   if (host && !INTERNAL.test(host)) return `${proto === "http" && !/:\d+$/.test(host) ? "https" : proto}://${host.replace(/:(80|443|3000)$/, "")}`;
   return "https://rota.bylab21.com";
 }
+
+// Registro de cada envio recebido (para a tela "Envios e medições").
+export async function logIngest(userId: string, x: { bytes: number; ok: boolean; samples?: Sample[]; workouts?: number; ms?: number; error?: string }) {
+  try {
+    const counts: Record<string, number> = {};
+    let a: number | null = null, b: number | null = null;
+    for (const s of x.samples ?? []) {
+      counts[s.metric] = (counts[s.metric] ?? 0) + 1;
+      const t = +s.ts;
+      if (a == null || t < a) a = t;
+      if (b == null || t > b) b = t;
+    }
+    await execute(
+      `INSERT INTO anel_ingest_log (user_id, received_at, bytes, ok, samples, workouts, metrics, first_ts, last_ts, ms, error) VALUES (?, UTC_TIMESTAMP(), ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [userId, x.bytes, x.ok ? 1 : 0, x.samples?.length ?? 0, x.workouts ?? 0, JSON.stringify(counts), a == null ? null : sqlTs(new Date(a)), b == null ? null : sqlTs(new Date(b)), x.ms ?? null, x.error?.slice(0, 200) ?? null],
+    );
+  } catch (e) {
+    console.error("ingest_log:", (e as Error).message);
+  }
+}
+
+const ISO = (c: string) => `DATE_FORMAT(${c}, '%Y-%m-%dT%H:%i:%sZ')`;
+export async function ingestLog(userId: string, limit = 60) {
+  const envios = await query<{ id: number; at: string; bytes: number; ok: number; samples: number; workouts: number; metrics: string | null; first: string | null; last: string | null; ms: number | null; error: string | null }>(
+    `SELECT id, ${ISO("received_at")} at, bytes, ok, samples, workouts, metrics, ${ISO("first_ts")} first, ${ISO("last_ts")} last, ms, error FROM anel_ingest_log WHERE user_id = ? ORDER BY id DESC LIMIT ?`,
+    [userId, limit],
+  );
+  // Última medição de cada métrica (a mais recente por horário, de qualquer fonte).
+  const ult = await query<{ metric: string; ts: string; v: number | null; src: string; agg: number }>(
+    `SELECT s.metric, ${ISO("s.ts")} ts, s.v, s.src, s.agg FROM anel_samples s
+       JOIN (SELECT metric, MAX(ts) mts FROM anel_samples WHERE user_id = ? AND metric NOT IN ('sleep_stage') GROUP BY metric) m
+         ON m.metric = s.metric AND m.mts = s.ts
+      WHERE s.user_id = ? ORDER BY s.ts DESC`,
+    [userId, userId],
+  );
+  const seen = new Set<string>();
+  const ultimas = ult.filter((r) => (seen.has(r.metric) ? false : (seen.add(r.metric), true)));
+  return { envios: envios.map((e) => ({ ...e, ok: !!e.ok, metrics: e.metrics ? (JSON.parse(e.metrics) as Record<string, number>) : {} })), ultimas };
+}
+
+export async function appName(userId: string): Promise<string> {
+  const r = await queryOne<{ app_name: string | null }>(`SELECT app_name FROM anel_prefs WHERE user_id = ?`, [userId]);
+  return r?.app_name || "Anel";
+}
+export async function setAppName(userId: string, name: string) {
+  const v = name.trim().slice(0, 24) || null;
+  await execute(`INSERT INTO anel_prefs (user_id, app_name) VALUES (?, ?) ON DUPLICATE KEY UPDATE app_name = VALUES(app_name)`, [userId, v]);
+  return v || "Anel";
+}

@@ -88,4 +88,23 @@ export const TABLES = [
      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
      INDEX (user_id, day)
    ) ${OPT}`,
+  `CREATE TABLE IF NOT EXISTS anel_ingest_log (
+     id BIGINT AUTO_INCREMENT PRIMARY KEY,
+     user_id CHAR(24) NOT NULL,
+     received_at DATETIME NOT NULL,
+     bytes INT NOT NULL DEFAULT 0,
+     ok TINYINT NOT NULL DEFAULT 1,
+     samples INT NOT NULL DEFAULT 0,
+     workouts INT NOT NULL DEFAULT 0,
+     metrics TEXT NULL,
+     first_ts DATETIME NULL,
+     last_ts DATETIME NULL,
+     ms INT NULL,
+     error VARCHAR(200) NULL,
+     INDEX (user_id, received_at)
+   ) ${OPT}`,
+  `CREATE TABLE IF NOT EXISTS anel_prefs (
+     user_id CHAR(24) PRIMARY KEY,
+     app_name VARCHAR(24) NULL
+   ) ${OPT}`,
 ];

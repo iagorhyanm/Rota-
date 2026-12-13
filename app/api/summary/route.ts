@@ -1,6 +1,6 @@
 import { getUser } from "@/lib/auth";
 import { dailyInsight } from "@/lib/anel/agent";
-import { dayStr, lastSyncIso, profile, series, symptoms } from "@/lib/anel/store";
+import { appName, dayStr, lastSyncIso, profile, series, symptoms } from "@/lib/anel/store";
 import { addDays, todayLocal } from "@/lib/anel/time";
 
 export async function GET() {
@@ -11,7 +11,7 @@ export async function GET() {
   const ins = ser.length ? await dailyInsight(u.id).catch(() => null) : null;
   const sy = await symptoms(u.id, addDays(todayLocal(), -30));
   return Response.json({
-    name: p.name, lastSync: await lastSyncIso(u.id), today: todayLocal(),
+    name: p.name, appName: await appName(u.id), lastSync: await lastSyncIso(u.id), today: todayLocal(),
     days: ser.map((d) => ({ ...d, hours: undefined, hrHours: d.hours.length })), insight: ins,
     symptoms: sy.map((s) => ({ day: dayStr(s.day), text: s.text })),
   });
