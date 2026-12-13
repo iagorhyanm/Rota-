@@ -66,32 +66,58 @@ function ArcHero({ value, pct, icon, caps, headline, blurb }: { value: string | 
   );
 }
 
-/* ---------- gráfico de linha com a faixa do "meu normal" ---------- */
-function Trend({ days, get, base, unit, k = 0, color = "#9cc8ff", invertBad }: { days: Day[]; get: (d: Day) => number | null; base?: (d: Day) => { med: number; mad: number } | undefined; unit: string; k?: number; color?: string; invertBad?: boolean }) {
-  const W = 340, H = 130, P = 6;
-  const pts = days.map((d, i) => ({ i, v: get(d), b: base?.(d) }));
-  const vals = pts.flatMap((p) => [p.v, p.b ? p.b.med - p.b.mad : null, p.b ? p.b.med + p.b.mad : null]).filter((x): x is number => x != null);
-  if (!pts.some((p) => p.v != null)) return <p className="mut small">Sem dados neste período.</p>;
-  let lo = Math.min(...vals), hi = Math.max(...vals);
+/* ---------- gráfico de tendência (estilo do layout) ---------- */
+function TrendCard({ title, note, days, get, base, unit, k = 0, invertBad, fmtV }: { title: string; note?: string; days: Day[]; get: (d: Day) => number | null; base?: (d: Day) => { med: number; mad: number } | undefined; unit: string; k?: number; invertBad?: boolean; fmtV?: (v: number) => string }) {
+  const f = fmtV ?? ((v: number) => v.toLocaleString("pt-BR", { minimumFractionDigits: k, maximumFractionDigits: k }));
+  const pts = days.map((d, i) => ({ i, v: get(d) })).filter((p): p is { i: number; v: number } => p.v != null);
+  const lastDay = [...days].reverse().find((d) => base?.(d));
+  const b = lastDay ? base!(lastDay) : undefined;
+  const last = pts[pts.length - 1];
+  const W = 340, H = 150, L = 4, R = 40, T = 12, Bm = 22;
+  const head = (
+    <div className="th">
+      <div><div className="ctitle">{title}</div>{note && <div className="csub">{note}</div>}</div>
+      <div className="tlast">{last ? <><b>{f(last.v)}</b><span>{unit}</span></> : <span>–</span>}</div>
+    </div>
+  );
+  if (pts.length < 2) return <section className="card2">{head}<p className="csub" style={{ marginTop: 14 }}>{pts.length ? "Só um dia com dados neste período." : "Sem dados neste período."}</p></section>;
+  const lo0 = b ? b.med - b.mad : Infinity, hi0 = b ? b.med + b.mad : -Infinity;
+  let lo = Math.min(...pts.map((p) => p.v), lo0), hi = Math.max(...pts.map((p) => p.v), hi0);
   if (hi - lo < 1e-6) { lo -= 1; hi += 1; }
-  const pad = (hi - lo) * 0.12; lo -= pad; hi += pad;
-  const x = (i: number) => P + (days.length < 2 ? (W - 2 * P) / 2 : (i * (W - 2 * P)) / (days.length - 1));
-  const y = (v: number) => H - P - ((v - lo) * (H - 2 * P)) / (hi - lo);
-  const band = pts.filter((p) => p.b);
-  const poly = band.length > 1 ? [...band.map((p) => `${x(p.i)},${y(p.b!.med + p.b!.mad)}`), ...band.slice().reverse().map((p) => `${x(p.i)},${y(p.b!.med - p.b!.mad)}`)].join(" ") : "";
-  let path = "", pen = false;
-  for (const p of pts) { if (p.v == null) { pen = false; continue; } path += `${pen ? "L" : "M"}${x(p.i).toFixed(1)},${y(p.v).toFixed(1)} `; pen = true; }
-  const last = [...pts].reverse().find((p) => p.v != null)!;
-  const out = (p: typeof pts[0]) => p.b && p.v != null && (invertBad ? p.v < p.b.med - p.b.mad * 1.5 : p.v > p.b.med + p.b.mad * 1.5);
+  const pad = (hi - lo) * 0.15; lo -= pad; hi += pad;
+  const n = days.length;
+  const x = (i: number) => L + (n < 2 ? 0 : (i * (W - L - R)) / (n - 1));
+  const y = (v: number) => T + ((hi - v) * (H - T - Bm)) / (hi - lo);
+  // curva suave (Catmull-Rom → Bézier)
+  const P = pts.map((p) => [x(p.i), y(p.v)]);
+  let path = `M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}`;
+  for (let i = 0; i < P.length - 1; i++) {
+    const p0 = P[i - 1] ?? P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] ?? p2;
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6], c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    path += ` C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+  }
+  const area = `${path} L${P[P.length - 1][0].toFixed(1)},${H - Bm} L${P[0][0].toFixed(1)},${H - Bm} Z`;
+  const out = (v: number) => b != null && (invertBad ? v < b.med - b.mad * 1.5 : v > b.med + b.mad * 1.5);
+  const ticks = b ? [b.med + b.mad, b.med, b.med - b.mad] : [hi - pad, (hi + lo) / 2, lo + pad];
+  const gid = `g${title.replace(/\W/g, "")}`;
+  const xl = [0, Math.floor((n - 1) / 2), n - 1];
+  const dt = last && b ? last.v - b.med : null;
   return (
-    <>
-      <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Último valor ${last.v!.toFixed(k)} ${unit}`}>
-        {poly && <polygon points={poly} fill="rgba(156,200,255,.14)" />}
-        <path d={path} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" />
-        {pts.map((p) => p.v != null && <circle key={p.i} cx={x(p.i)} cy={y(p.v)} r={days.length > 40 ? 1.6 : 2.6} fill={out(p) ? "#f2857a" : color} />)}
+    <section className="card2">
+      {head}
+      {dt != null && <div className="tdelta" style={{ color: out(last.v) ? "#F2B48A" : "rgba(255,255,255,.7)" }}>{Math.abs(dt) < 10 ** -k / 2 ? "igual ao seu normal" : `${dt > 0 ? "+" : "−"}${f(Math.abs(dt))} ${unit} vs seu normal (${f(b!.med)})`}</div>}
+      <svg className="tchart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}: último ${last ? f(last.v) : "–"} ${unit}`}>
+        <defs><linearGradient id={gid} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#F6F1E8" stopOpacity=".22" /><stop offset="1" stopColor="#F6F1E8" stopOpacity="0" /></linearGradient></defs>
+        {b && <rect x={L} width={W - L - R} y={y(b.med + b.mad)} height={Math.max(1, y(b.med - b.mad) - y(b.med + b.mad))} rx="6" fill="rgba(191,230,207,.10)" />}
+        {ticks.map((t, i) => <g key={i}><line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke="rgba(255,255,255,.14)" strokeDasharray={i === 1 && b ? "" : "2 4"} /><text x={W - R + 6} y={y(t) + 4} fontSize="10.5" fill="rgba(255,255,255,.6)">{f(t)}</text></g>)}
+        <path d={area} fill={`url(#${gid})`} />
+        <path d={path} fill="none" stroke="#F6F1E8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        {pts.map((p) => (out(p.v) || n <= 14) && p !== last && <circle key={p.i} cx={x(p.i)} cy={y(p.v)} r={out(p.v) ? 3.6 : 2.4} fill={out(p.v) ? "#F2B48A" : "#F6F1E8"} />)}
+        <circle cx={x(last.i)} cy={y(last.v)} r="7" fill="rgba(246,241,232,.22)" /><circle cx={x(last.i)} cy={y(last.v)} r="4" fill={out(last.v) ? "#F2B48A" : "#fff"} />
+        {xl.map((i, j) => <text key={j} x={x(i)} y={H - 5} fontSize="10.5" fill="rgba(255,255,255,.6)" textAnchor={j === 0 ? "start" : j === 2 ? "end" : "middle"}>{fd(days[i].day)}</text>)}
       </svg>
-      <div className="legend"><span>Último: <b style={{ color: "var(--ink)" }}>{last.v!.toFixed(k)} {unit}</b></span>{band.length > 1 && <span><i style={{ background: "rgba(156,200,255,.3)" }} />meu normal</span>}<span>{fd(days[0].day)} – {fd(days[days.length - 1].day)}</span></div>
-    </>
+      {b && <div className="tleg"><i />faixa do seu normal (últimos 28 dias)</div>}
+    </section>
   );
 }
 
@@ -348,13 +374,15 @@ function Tend({ s }: { s: Summary }) {
     <>
       <h1 style={{ marginTop: 26 }}>Tendências</h1>
       <div style={{ marginTop: 14 }} className="seg" role="tablist">{[7, 30, 90].map((x) => <button key={x} role="tab" aria-selected={n === x} className={n === x ? "on" : ""} onClick={() => setN(x)}>{x} dias</button>)}</div>
-      <section className="card"><h3>VFC (RMSSD, anel)</h3><Trend days={days} get={(d) => d.hrv} base={B("hrv")} unit="ms" invertBad /></section>
-      <section className="card"><h3>FC de repouso</h3><Trend days={days} get={(d) => d.rhr} base={B("rhr")} unit="bpm" color="#f2a7a0" /></section>
-      <section className="card"><h3>Temperatura noturna</h3><Trend days={days} get={(d) => d.temp} base={B("temp")} unit="°C" k={2} color="#f2c66d" /></section>
-      <section className="card"><h3>Respiração</h3><Trend days={days} get={(d) => d.resp} base={B("resp")} unit="rpm" k={1} color="#7fd6b0" /></section>
-      <section className="card"><h3>SpO2</h3><Trend days={days} get={(d) => d.spo2} base={B("spo2")} unit="%" k={1} color="#c3a7ff" invertBad /></section>
-      <section className="card"><h3>Sono</h3><Trend days={days} get={(d) => d.sleep?.total ?? null} base={B("sleep")} unit="h" k={1} color="#8fb0ff" invertBad /></section>
-      <section className="card"><h3>VFC do Apple Watch (SDNN)</h3><p className="small mut" style={{ margin: 0 }}>Escala diferente da do anel, por isso fica separada.</p><Trend days={days} get={(d) => d.sdnn} base={B("sdnn")} unit="ms" color="#9cc8ff" invertBad /></section>
+      <div className="stack" style={{ marginTop: 18 }}>
+        <TrendCard title="VFC" note="RMSSD do anel" days={days} get={(d) => d.hrv} base={B("hrv")} unit="ms" invertBad />
+        <TrendCard title="FC de repouso" note="média dos 30 min mais baixos do sono" days={days} get={(d) => d.rhr} base={B("rhr")} unit="bpm" />
+        <TrendCard title="Temperatura noturna" days={days} get={(d) => d.temp} base={B("temp")} unit="°C" k={2} />
+        <TrendCard title="Respiração" days={days} get={(d) => d.resp} base={B("resp")} unit="rpm" k={1} />
+        <TrendCard title="Oxigênio (SpO2)" days={days} get={(d) => d.spo2} base={B("spo2")} unit="%" k={1} invertBad />
+        <TrendCard title="Sono" days={days} get={(d) => d.sleep?.total ?? null} base={B("sleep")} unit="" invertBad fmtV={hm} />
+        <TrendCard title="VFC do Apple Watch" note="SDNN: escala diferente, fica separada" days={days} get={(d) => d.sdnn} base={B("sdnn")} unit="ms" invertBad />
+      </div>
     </>
   );
 }
@@ -365,7 +393,7 @@ function Agente({ s }: { s: Summary }) {
   const [text, setText] = useState(""), [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => { api("/api/chat").then((j) => setMsgs(j.messages)).catch(() => {}); }, []);
-  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [msgs, busy]);
+  useEffect(() => { requestAnimationFrame(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" })); }, [msgs, busy]);
   const send = async (t = text) => {
     t = t.trim(); if (!t || busy) return;
     setMsgs((m) => [...m, { role: "user", text: t }]); setText(""); setBusy(true);

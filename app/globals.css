@@ -30,7 +30,7 @@ h3 { font-size: 21px; margin-bottom: 8px; }
 
 
 
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 18px; margin-top: 14px; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+.card { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); border-radius: 26px; padding: 22px; margin-top: 16px; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
 .card p { margin: 0 0 10px; }
 .card ul { margin: 6px 0 0; padding-left: 18px; }
 .card li { margin: 4px 0; }
@@ -139,3 +139,18 @@ h3 { font-size: 21px; margin-bottom: 8px; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 input, textarea, select, .field, .compose textarea { font-size: 16px !important; }
 html, body { overscroll-behavior: none; touch-action: manipulation; }
+/* Agente: campo de escrever fixo acima da barra, sem sobrepor as mensagens */
+.compose { position: fixed; z-index: 19; left: 50%; transform: translateX(-50%); width: calc(100% - 32px); max-width: 488px; bottom: calc(92px + env(safe-area-inset-bottom)); margin: 0; padding: 8px; gap: 8px; align-items: flex-end; background: rgba(14,34,51,.94); border: 1px solid rgba(255,255,255,.14); border-radius: 26px; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+.compose textarea { border-radius: 20px; min-height: 44px; }
+.compose .btn { border-radius: 20px; flex: none; }
+.chat { padding-bottom: 96px; }
+.msg.agent { background: rgba(14,34,51,.78); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+/* Tendências */
+.th { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.tlast { text-align: right; white-space: nowrap; }
+.tlast b { font-size: 30px; font-weight: 300; }
+.tlast span { font-size: 13px; color: rgba(255,255,255,.7); margin-left: 4px; }
+.tdelta { font-size: 13px; margin-top: 6px; }
+.tchart { width: 100%; height: auto; display: block; margin-top: 14px; overflow: visible; }
+.tleg { display: flex; align-items: center; gap: 8px; font-size: 12px; color: rgba(255,255,255,.6); margin-top: 6px; }
+.tleg i { width: 14px; height: 8px; border-radius: 3px; background: rgba(191,230,207,.35); }
