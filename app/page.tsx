@@ -1,10 +1,11 @@
 "use client";
+import { nomeCurto } from "@/lib/anel/nomes";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Day = any;
 type Summary = { name: string; appName?: string; lastSync: string | null; today: string; days: Day[]; insight: { day: string; insight: any; source: string } | null; symptoms: { day: string; text: string }[] };
-type Tab = "hoje" | "sono" | "tend" | "agente" | "config" | "log";
+type Tab = "hoje" | "sono" | "treinos" | "tend" | "agente" | "config" | "log";
 
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const fd = (d: string) => { const [, m, dd] = d.split("-").map(Number); return `${dd} ${MESES[m - 1]}`; };
@@ -48,6 +49,7 @@ const Icon = ({ d }: { d: string }) => (
 const IC = {
   hoje: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
   sono: "M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z",
+  treinos: "M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12",
   tend: "M4 18l5-6 4 3 7-9",
   agente: "M5 5h14v10H9l-4 4z",
   log: "M4 6h16M4 12h10M4 18h7M17 15l2 2 3-4",
@@ -331,7 +333,7 @@ function Hoje({ s, reload, m, setM, go }: { s: Summary; reload: () => void; m: M
           </div>
         </section>
 
-        {d.workouts?.length > 0 && <section className="card2"><div className="ctitle">Treinos</div>{d.workouts.map((w: any, i: number) => <div className="sig" key={i}><span>{w.name} · {w.start}</span><span className="mut">{w.min} min{w.avg ? ` · FC ${w.avg}` : ""}{w.kcal ? ` · ${w.kcal} kcal` : ""}</span></div>)}</section>}
+        {d.workouts?.length > 0 && <section className="card2"><div className="ctitle">Treinos</div>{d.workouts.map((w: any, i: number) => <div className="sig" key={i}><span>{nomeCurto(w.name)} · {w.start}</span><span className="mut">{w.min} min{w.avg ? ` · FC ${w.avg}` : ""}{w.kcal ? ` · ${w.kcal} kcal` : ""}</span></div>)}</section>}
       </div>
     </>
   );
@@ -418,11 +420,12 @@ function Tend({ s }: { s: Summary }) {
 }
 
 /* ---------- Agente ---------- */
-function Agente({ s }: { s: Summary }) {
+function Agente({ s, ask, clearAsk }: { s: Summary; ask?: string; clearAsk?: () => void }) {
   const [msgs, setMsgs] = useState<{ role: string; text: string }[]>([]);
   const [text, setText] = useState(""), [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => { api("/api/chat").then((j) => setMsgs(j.messages)).catch(() => {}); }, []);
+  const sent = useRef(false);
+  useEffect(() => { api("/api/chat").then((j) => setMsgs((m) => [...j.messages, ...m])).catch(() => {}); }, []);
   useEffect(() => { requestAnimationFrame(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" })); }, [msgs, busy]);
   const send = async (t = text) => {
     t = t.trim(); if (!t || busy) return;
@@ -431,6 +434,7 @@ function Agente({ s }: { s: Summary }) {
     catch { setMsgs((m) => [...m, { role: "agent", text: "Não consegui responder agora. Tenta de novo." }]); }
     finally { setBusy(false); }
   };
+  useEffect(() => { if (ask && !sent.current) { sent.current = true; clearAsk?.(); send(ask); } }, [ask]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
       <h1 style={{ marginTop: 26 }}>Agente</h1>
@@ -446,6 +450,189 @@ function Agente({ s }: { s: Summary }) {
         <textarea rows={1} value={text} onChange={(e) => setText(e.target.value)} placeholder="Escreva para o Anel" aria-label="Mensagem" onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
         <button className="btn primary" disabled={busy || !text.trim()}>Enviar</button>
       </form>
+    </>
+  );
+}
+
+/* ---------- Treinos ---------- */
+type TP = { goal: number; z: number[] };
+const TP_DEF: TP = { goal: 4, z: [139, 152, 165, 178] };
+const loadTP = (): TP => {
+  try { const j = JSON.parse(localStorage.getItem("anel.treinos") || "{}"); return { goal: Number(j.goal) > 0 ? Number(j.goal) : TP_DEF.goal, z: Array.isArray(j.z) && j.z.length === 4 && j.z.every((x: any) => Number(x) > 0) ? j.z.map(Number) : TP_DEF.z }; }
+  catch { return TP_DEF; }
+};
+const saveTP = (t: TP) => { try { localStorage.setItem("anel.treinos", JSON.stringify(t)); } catch {} };
+const ZCOR = ["#7FB2E5", "#8FD9C8", "#E4E58A", "#F2B48A", "#E58A9A"];
+const NA = "—";
+const addDay = (day: string, n: number) => new Date(Date.parse(day + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+const durTxt = (min: number) => (min < 60 ? `${Math.round(min)} min` : `${Math.floor(min / 60)}h${String(Math.round(min % 60)).padStart(2, "0")}`);
+const dataLonga = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Belem", day: "numeric", month: "long" });
+const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { timeZone: "America/Belem", hour: "2-digit", minute: "2-digit" });
+const pctTxt = (x: number) => `${Math.abs(Math.round(x))}% ${x >= 0 ? "acima" : "abaixo"}`;
+
+function zonas(hr: { t: number; v: number; s: number }[], z: number[]) {
+  const sec = [0, 0, 0, 0, 0];
+  for (const p of hr) { const i = p.v <= z[0] ? 0 : p.v <= z[1] ? 1 : p.v <= z[2] ? 2 : p.v <= z[3] ? 3 : 4; sec[i] += p.s; }
+  const rng = [`até ${z[0]}`, `${z[0] + 1}–${z[1]}`, `${z[1] + 1}–${z[2]}`, `${z[2] + 1}–${z[3]}`, `${z[3] + 1}+`];
+  return sec.map((s, i) => ({ name: `Zona ${i + 1}`, range: rng[i], s, color: ZCOR[i] }));
+}
+
+function Workout({ w, hr, tp, title }: { w: any; hr: any[] | null; tp: TP; title: string }) {
+  const zs = hr ? zonas(hr, tp.z) : null;
+  const tot = zs ? zs.reduce((a, z) => a + z.s, 0) : 0;
+  const forca = /força|core|funcional/i.test(w.name);
+  const note = zs && tot > 0 && forca && zs[0].s / tot > 0.7 ? "Normal pra musculação ficar quase todo em zona 1: o esforço é em séries curtas. O que pesa na carga é a duração e a frequência." : null;
+  return (
+    <section className="card2" aria-label={title}>
+      <div className="wtop"><span className="kick">{title}</span><span className="mut2">{/watch/i.test(w.src) ? "Apple Watch" : w.src || NA}</span></div>
+      <div className="wname">{w.name}</div>
+      <div className="mut2" style={{ marginTop: 4, fontSize: 14 }}>{dataLonga(w.start)} · {hhmm(w.start)} às {hhmm(w.end)}</div>
+      <div className="wgrid">
+        <div><span>Duração</span><b>{w.min != null ? `${w.min} min` : NA}</b></div>
+        <div><span>Calorias ativas</span><b>{w.kcal != null ? `${w.kcal} kcal` : NA}</b></div>
+        <div><span>FC média</span><b>{w.avg != null ? `${w.avg} bpm` : NA}</b></div>
+        <div><span>FC máxima</span><b>{w.max != null ? `${w.max} bpm` : NA}</b></div>
+      </div>
+      <div className="kick" style={{ marginTop: 22 }}>Zonas de frequência</div>
+      <div className="zbar">{zs && tot > 0 && zs.map((z, i) => z.s > 0 && <i key={i} style={{ width: `${(z.s / tot) * 100}%`, background: z.color }} />)}</div>
+      <div className="zlist">
+        {(zs ?? zonas([], tp.z)).map((z, i) => (
+          <div key={i}><span className="zdot" style={{ background: z.color }} /><span style={{ flex: 1 }}>{z.name} <span className="mut2">{z.range}</span></span><span className="tab">{hr == null ? "…" : tot > 0 ? mmss(z.s) : NA}</span></div>
+        ))}
+      </div>
+      {hr != null && tot === 0 && <p className="wnote">Este treino chegou sem a FC minuto a minuto, então não dá pra separar as zonas.</p>}
+      {note && <p className="wnote">{note}</p>}
+    </section>
+  );
+}
+
+function Treinos({ s, ask }: { s: Summary; ask: (q: string) => void }) {
+  const [t, setT] = useState<any>(null), [err, setErr] = useState(false);
+  const [sel, setSel] = useState<any>(null), [selHr, setSelHr] = useState<any[] | null>(null);
+  const [tp] = useState<TP>(() => loadTP()), [todos, setTodos] = useState(false);
+  useEffect(() => { api("/api/treinos").then(setT).catch(() => setErr(true)); }, []);
+  const abrir = (w: any) => {
+    setSel(w); setSelHr(null); window.scrollTo({ top: 0, behavior: "smooth" });
+    api(`/api/treinos?hr=${encodeURIComponent(w.start)}`).then((j) => setSelHr(j.hr)).catch(() => setSelHr([]));
+  };
+
+  const d = s.days[s.days.length - 1], a = d?.a;
+  const r = a?.readiness as number | null | undefined;
+  const D = a?.delta ?? {}, B = a?.base ?? {};
+  const hrvP = D.hrv != null && B.hrv?.med ? (D.hrv / B.hrv.med) * 100 : null;
+  const partes: string[] = [];
+  if (hrvP != null) partes.push(Math.abs(hrvP) < 5 ? "Sua VFC está no seu normal" : `Sua VFC está ${pctTxt(hrvP)} do normal`);
+  if (D.rhr != null) partes.push(Math.abs(D.rhr) < 2 ? "a FC de repouso está estável" : `a FC de repouso ${D.rhr < 0 ? "caiu" : "subiu"} ${Math.abs(Math.round(D.rhr))} bpm`);
+  const base = partes.length ? partes.join(" e ") + ". " : "";
+  const alerta = a?.radar?.status && a.radar.status !== "normal";
+  const hero = r == null ? { h: "Esperando a noite de hoje", p: "Sem nota de prontidão hoje. Assim que a noite for medida, eu digo como está seu corpo pra treinar." }
+    : alerta ? { h: "Seu corpo pede descanso", p: base + "O radar de sintomas está em atenção: prefira algo leve ou descanse hoje." }
+    : r >= 80 ? { h: "Corpo pronto pra treinar", p: base + "Hoje dá pra fazer um treino forte." }
+    : r >= 65 ? { h: "Dá pra treinar, sem exagero", p: base + "Treine no seu ritmo, sem buscar recorde hoje." }
+    : { h: "Hoje é dia de recuperar", p: base + "Prefira um treino leve, mobilidade ou descanso." };
+
+  const ws: any[] = t?.workouts ?? [];
+  const dow = new Date(s.today + "T12:00:00Z").getUTCDay();
+  const seg = addDay(s.today, -((dow + 6) % 7));
+  const semana = Array.from({ length: 7 }, (_, i) => addDay(seg, i));
+  const diaW = (w: any) => belemDay(new Date(w.start));
+  const naSemana = ws.filter((w) => diaW(w) >= semana[0] && diaW(w) <= semana[6]);
+  const dias = new Set(naSemana.map(diaW));
+  const ativo = naSemana.reduce((x, w) => x + (w.min ?? 0), 0);
+  const falta = tp.goal - naSemana.length;
+  const metaTxt = falta > 0 ? `Meta: ${tp.goal} treinos. ${falta === 1 ? "Falta 1" : `Faltam ${falta}`}${r != null && r >= 80 && !dias.has(s.today) ? ", e hoje é um bom dia: sua prontidão está alta." : "."}` : `Meta de ${tp.goal} treinos batida. Agora é dormir bem pra recuperar.`;
+
+  // Treino × recuperação: noites depois de dias com treino, comparadas com o seu normal.
+  const byDay = new Map(s.days.map((x: any) => [x.day, x]));
+  const comTreino = new Set(ws.map(diaW));
+  const p1: number[] = [], p2: number[] = [], sl: number[] = [];
+  for (const day of comTreino) {
+    const n1: any = byDay.get(addDay(day, 1));
+    const v = n1?.a?.delta?.hrv, b = n1?.a?.base?.hrv?.med;
+    if (v != null && b) { p1.push((v / b) * 100); if (n1.a.delta.sleep != null) sl.push(n1.a.delta.sleep); }
+    const n2: any = byDay.get(addDay(day, 2));
+    if (!comTreino.has(addDay(day, 1)) && n2?.a?.delta?.hrv != null && n2.a.base?.hrv?.med) p2.push((n2.a.delta.hrv / n2.a.base.hrv.med) * 100);
+  }
+  const mean = (x: number[]) => (x.length ? x.reduce((a2, b2) => a2 + b2, 0) / x.length : null);
+  const m1 = mean(p1), m2 = p2.length >= 2 ? mean(p2) : null, ms = mean(sl);
+  let rec: { h: string; p: string };
+  if (m1 == null || p1.length < 2) rec = { h: "Ainda aprendendo", p: `Preciso de pelo menos 2 noites medidas depois de um treino (tenho ${p1.length}). Com mais alguns treinos eu mostro como seu corpo reage.` };
+  else {
+    const h = m1 >= -5 ? (m2 != null && m2 >= -5 ? "Depois de treinar, você recupera em uma noite." : "Seus treinos não derrubam sua recuperação.") : m1 >= -12 ? "O treino pesa um pouco na noite seguinte." : "Seus treinos estão pesando na recuperação.";
+    let p = `Nas ${p1.length} noites depois de treinar, sua VFC ficou em média ${pctTxt(m1)} do seu normal`;
+    if (ms != null && Math.abs(ms) >= 0.1) p += ` e você dormiu ${durTxt(Math.abs(ms) * 60)} ${ms > 0 ? "a mais" : "a menos"}`;
+    p += ".";
+    if (m2 != null) p += ` Na segunda noite, ficou ${Math.abs(m2) < 5 ? "no normal" : pctTxt(m2) + " do normal"}.`;
+    rec = { h, p };
+  }
+
+  const last = ws[0];
+  const fmtVo2 = t?.vo2?.v != null ? Number(t.vo2.v).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : NA;
+  return (
+    <>
+      <div className="thero">
+        <div className="kick">Treinos</div>
+        <h1>{hero.h}</h1>
+        <p>{hero.p}</p>
+      </div>
+      <div className="tnums">
+        <div><b>{t ? naSemana.length : "…"}</b><span>{naSemana.length === 1 ? "treino" : "treinos"} na semana</span></div>
+        <div><b>{t ? (ativo ? durTxt(ativo) : NA) : "…"}</b><span>tempo ativo</span></div>
+        <div><b>{t ? fmtVo2 : "…"}</b><span>VO2 máx</span></div>
+      </div>
+      <div className="stack" style={{ marginTop: 40 }}>
+        {err && <section className="card2"><p>Não consegui carregar os treinos agora.</p></section>}
+        {sel && (
+          <>
+            <button className="link" style={{ alignSelf: "flex-start" }} onClick={() => setSel(null)}>← Voltar aos treinos</button>
+            <Workout w={sel} hr={selHr} tp={tp} title="Treino" />
+          </>
+        )}
+        {!sel && (
+          <>
+            <section className="card2" aria-label="Esta semana">
+              <div className="ctitle">Esta semana</div>
+              <div className="week">
+                {semana.map((day, i) => {
+                  const done = dias.has(day), hoje = day === s.today;
+                  return (
+                    <div key={day} aria-label={`${["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"][i]}${done ? ", treinou" : ""}${hoje ? ", hoje" : ""}`}>
+                      <span className={`wd${done ? " done" : ""}${hoje ? " today" : ""}`}>{done ? "✓" : ""}</span>
+                      <span className="wl">{"STQQSSD"[i]}</span>
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="wnote">{t ? metaTxt : "…"}</p>
+            </section>
+            {t && (last ? <Workout w={last} hr={t.lastHr ?? []} tp={tp} title="Último treino" /> : <section className="card2"><div className="ctitle">Último treino</div><p className="wnote">Nenhum treino recebido ainda. Inclua Workouts na automação do Health Auto Export.</p></section>)}
+          </>
+        )}
+        <section className="card2" aria-label="Treino e recuperação">
+          <div className="ahead">
+            <span className="aico"><Ico d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z" size={18} /></span>
+            <span style={{ fontSize: 16, fontWeight: 500 }}>Treino × recuperação</span>
+          </div>
+          <p className="atitle">{t ? rec.h : "…"}</p>
+          {t && <p className="atext">{rec.p}</p>}
+          <button className="cta" onClick={() => ask("Como meus treinos afetam minha recuperação? Compare minha VFC e meu sono nas noites depois de treinar com o meu normal.")}>Perguntar ao agente</button>
+        </section>
+        <section className="card2" aria-label="Histórico">
+          <div className="ctitle">Histórico</div>
+          <div className="hist2">
+            {t && ws.length === 0 && <p className="wnote">Sem treinos ainda.</p>}
+            {(todos ? ws : ws.slice(0, 8)).map((w) => (
+              <button key={w.id} className={sel?.id === w.id ? "on" : ""} onClick={() => abrir(w)}>
+                <span className="wico"><Ico d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12" size={20} /></span>
+                <span style={{ flex: 1, minWidth: 0, textAlign: "left" }}><span className="hn">{w.name}</span><span className="hs">{dataLonga(w.start)}</span></span>
+                <span style={{ textAlign: "right" }}><span className="hn">{w.min != null ? `${w.min} min` : NA}</span><span className="hs">{w.kcal != null ? `${w.kcal} kcal` : NA}</span></span>
+              </button>
+            ))}
+          </div>
+          {ws.length > 8 && <button className="link" style={{ marginTop: 12 }} onClick={() => setTodos(!todos)}>{todos ? "Mostrar menos" : `Ver todos (${ws.length})`}</button>}
+        </section>
+      </div>
     </>
   );
 }
@@ -533,6 +720,33 @@ function Envios() {
 }
 
 /* ---------- Ajustes ---------- */
+function TreinoCfg() {
+  const [tp, setTp] = useState<TP>(TP_DEF), [ok, setOk] = useState("");
+  useEffect(() => { setTp(loadTP()); }, []);
+  const z = tp.z;
+  const valido = tp.goal >= 1 && tp.goal <= 14 && z.every((x, i) => x >= 60 && x <= 230 && (i === 0 || x > z[i - 1]));
+  const set = (i: number, v: string) => setTp((t) => ({ ...t, z: t.z.map((x, j) => (j === i ? Number(v) || 0 : x)) }));
+  return (
+    <section className="card">
+      <div className="kicker">Treinos</div>
+      <label className="small mut" htmlFor="meta">Meta de treinos por semana</label>
+      <input id="meta" className="field" type="number" inputMode="numeric" min={1} max={14} value={tp.goal || ""} onChange={(e) => setTp({ ...tp, goal: Number(e.target.value) || 0 })} />
+      <p className="small mut" style={{ margin: "12px 0 0" }}>Zonas de frequência cardíaca: limite de cima de cada zona, em bpm. A zona 5 é tudo acima da zona 4. O padrão é o do Apple Watch.</p>
+      <div className="zcfg">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i}><label htmlFor={`z${i}`}>Zona {i + 1} até</label><input id={`z${i}`} className="field" type="number" inputMode="numeric" value={z[i] || ""} onChange={(e) => set(i, e.target.value)} /></div>
+        ))}
+      </div>
+      {!valido && <p className="small" style={{ color: "var(--bad)", margin: "8px 0 0" }}>A meta vai de 1 a 14, e cada zona precisa terminar acima da anterior (entre 60 e 230 bpm).</p>}
+      <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
+        <button className="btn" disabled={!valido} onClick={() => { saveTP(tp); setOk("Salvo neste aparelho"); setTimeout(() => setOk(""), 2000); }}>Salvar</button>
+        <button className="link" onClick={() => { setTp(TP_DEF); saveTP(TP_DEF); setOk("Voltou ao padrão"); setTimeout(() => setOk(""), 2000); }}>Usar padrão</button>
+        {ok && <span className="small" style={{ color: "var(--ok)" }}>{ok}</span>}
+      </div>
+    </section>
+  );
+}
+
 function Config({ reload, onLogout }: { reload: () => void; onLogout: () => void }) {
   const [c, setC] = useState<any>(null), [show, setShow] = useState(false), [name, setName] = useState(""), [msg, setMsg] = useState(""), [imp, setImp] = useState("");
   const load = useCallback(() => api("/api/settings").then((j) => { setC(j); setName(j.name); }), []);
@@ -586,6 +800,7 @@ function Config({ reload, onLogout }: { reload: () => void; onLogout: () => void
           }} />
         </label>
       </section>
+      <TreinoCfg />
       <section className="card">
         <div className="kicker">Perfil</div>
         <label className="small mut" htmlFor="nm">Como o agente te chama</label>
@@ -630,8 +845,10 @@ export default function Page() {
 
   const [syncing, setSyncing] = useState(false), [toast, setToast] = useState(""), [menu, setMenu] = useState(false);
   const [m, setM] = useState<Metric>("prontidao");
+  const [ask, setAsk] = useState("");
   const bg = useMemo(() => {
     if (tab === "sono") return "noite";
+    if (tab === "treinos") return "amanhecer";
     return bgFor(tab === "hoje" ? m : "prontidao", s?.days[s.days.length - 1]?.a);
   }, [s, tab, m]);
 
@@ -676,13 +893,14 @@ export default function Page() {
         {err && <section className="card"><p>{err}</p><button className="btn" onClick={load}>Tentar de novo</button></section>}
         {s && tab === "hoje" && <Hoje s={s} reload={load} m={m} setM={setM} go={setTab} />}
         {s && tab === "sono" && <Sono s={s} />}
+        {s && tab === "treinos" && <Treinos s={s} ask={(q) => { setAsk(q); setTab("agente"); }} />}
         {s && tab === "tend" && <Tend s={s} />}
-        {s && tab === "agente" && <Agente s={s} />}
+        {s && tab === "agente" && <Agente s={s} ask={ask} clearAsk={() => setAsk("")} />}
         {tab === "log" && <Envios />}
         {tab === "config" && <Config reload={load} onLogout={async () => { await api("/api/auth/logout", { method: "POST" }).catch(() => {}); setS(null); setAuth("out"); }} />}
       </div>
       <nav className="pill2" aria-label="Navegação principal">
-        {([["hoje", "Hoje"], ["sono", "Sono"], ["tend", "Tendências"], ["agente", "Agente"]] as [Tab, string][]).map(([k, l]) => (
+        {([["hoje", "Hoje"], ["sono", "Sono"], ["treinos", "Treinos"], ["tend", "Tendências"], ["agente", "Agente"]] as [Tab, string][]).map(([k, l]) => (
           <button key={k} className={tab === k ? "on" : ""} aria-current={tab === k ? "page" : undefined} onClick={() => setTab(k)}><Icon d={IC[k]} />{l}</button>
         ))}
       </nav>

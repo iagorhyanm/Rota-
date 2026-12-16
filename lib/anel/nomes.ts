@@ -1,0 +1,27 @@
+// Nome do Apple Watch (inglês ou português) → nome curto em português.
+const NOMES: [RegExp, string][] = [
+  [/traditional strength|força tradicional/i, "Treino de força"],
+  [/functional strength|força funcional/i, "Força funcional"],
+  [/core/i, "Treino de core"],
+  [/hiit|intervalad|alta intensidade/i, "HIIT"],
+  [/(indoor|interno|interna).*(walk|caminhada)|(walk|caminhada).*(indoor|interno|interna)/i, "Caminhada indoor"],
+  [/walk|caminhada/i, "Caminhada"],
+  [/(indoor|interno|interna).*(run|corr)|(run|corr).*(indoor|interno|interna)/i, "Corrida indoor"],
+  [/run|corr/i, "Corrida"],
+  [/(indoor|interno|interna).*(cycl|cicl|bike)|(cycl|cicl|bike).*(indoor|interno|interna)/i, "Bike indoor"],
+  [/cycl|cicl|bike|pedal/i, "Pedal"],
+  [/swim|nata/i, "Natação"],
+  [/ellip|elípt|elipt/i, "Elíptico"],
+  [/row|remo/i, "Remo"],
+  [/stair|escada/i, "Escada"],
+  [/yoga|ioga/i, "Yoga"],
+  [/pilates/i, "Pilates"],
+  [/cooldown|desaquec/i, "Desaquecimento"],
+  [/flexib|alongam/i, "Alongamento"],
+  [/dance|dança/i, "Dança"],
+  [/soccer|futebol/i, "Futebol"],
+  [/tennis|tênis/i, "Tênis"],
+  [/hik|trilha/i, "Trilha"],
+  [/mind|cool|respir/i, "Respiração"],
+];
+export const nomeCurto = (n: string) => NOMES.find(([r]) => r.test(n))?.[1] ?? n.replace(/^(Interno|Externo|Indoor|Outdoor)\s+/i, "").trim();

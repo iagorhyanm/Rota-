@@ -175,3 +175,43 @@ button.mark { background: none; border: 0; padding: 8px 0 8px 64px; }
 .ldot.bad { background: #F2A39A; }
 .ldet { margin: 10px 0 0 19px; padding: 10px 12px; background: rgba(255,255,255,.05); border-radius: 12px; }
 .lkv { display: flex; justify-content: space-between; font-size: 13.5px; padding: 3px 0; color: rgba(255,255,255,.85); }
+/* Treinos */
+.pill2 button { min-width: 0; flex: 1; }
+.thero { padding: 0 8px; margin-top: 28px; text-shadow: 0 1px 14px rgba(0,0,0,.45); }
+.thero .kick { color: #fff; font-size: 14px; letter-spacing: .14em; }
+.thero h1 { font-family: "Instrument Serif", serif; font-weight: 400; font-size: 52px; line-height: 1.02; margin: 12px 0 0; }
+.thero p { font-size: 17px; line-height: 1.5; margin: 14px 0 0; }
+.kick { font-size: 13px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.7); }
+.mut2 { color: rgba(255,255,255,.7); font-size: 13px; }
+.tnums { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; margin-top: 28px; }
+.tnums > div { background: rgba(255,255,255,.13); border: 1px solid rgba(255,255,255,.22); border-radius: 20px; padding: 14px 8px; text-align: center; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.tnums b { display: block; font-size: 26px; font-weight: 300; }
+.tnums span { display: block; font-size: 12px; color: rgba(255,255,255,.85); margin-top: 4px; }
+.week { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 6px; margin-top: 16px; }
+.week > div { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.wd { width: 36px; height: 36px; border-radius: 50%; box-sizing: border-box; border: 1px solid rgba(255,255,255,.3); display: flex; align-items: center; justify-content: center; color: #0E2233; font-size: 13px; font-weight: 600; }
+.wd.done { background: #F6F1E8; border: 0; }
+.wd.today { border: 2px solid #fff; }
+.wd.done.today { box-shadow: 0 0 0 2px #0E2233, 0 0 0 4px #fff; }
+.wl { font-size: 12px; color: rgba(255,255,255,.75); }
+.wnote { font-size: 14px; line-height: 1.5; color: rgba(255,255,255,.8); margin: 16px 0 0; }
+.wtop { display: flex; align-items: center; justify-content: space-between; }
+.wname { font-family: "Instrument Serif", serif; font-size: 30px; line-height: 1.1; margin-top: 10px; }
+.wgrid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; margin-top: 18px; }
+.wgrid > div { background: rgba(255,255,255,.06); border-radius: 16px; padding: 12px 14px; }
+.wgrid span { display: block; font-size: 13px; color: rgba(255,255,255,.7); }
+.wgrid b { display: block; font-size: 22px; font-weight: 300; margin-top: 2px; }
+.zbar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; margin-top: 12px; background: rgba(255,255,255,.1); }
+.zlist { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.zlist > div { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.zdot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.tab { font-variant-numeric: tabular-nums; }
+.hist2 { display: flex; flex-direction: column; margin-top: 6px; }
+.hist2 button { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,.1); color: #fff; width: 100%; text-align: inherit; }
+.hist2 button:last-child { border-bottom: 0; }
+.hist2 button.on .hn { text-decoration: underline; }
+.wico { width: 40px; height: 40px; border-radius: 12px; background: rgba(255,255,255,.1); display: flex; align-items: center; justify-content: center; flex: none; }
+.hn { display: block; font-size: 15px; }
+.hs { display: block; font-size: 13px; color: rgba(255,255,255,.65); margin-top: 2px; }
+.zcfg { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; margin-top: 8px; }
+.zcfg label { font-size: 13px; color: rgba(255,255,255,.7); }
