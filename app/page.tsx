@@ -216,14 +216,14 @@ function heroFor(m: Metric, d: Day, a: any, prev?: Day) {
     return { value: v ?? "–", pct: v, icon: MI.atividade, caps: "Atividade", headline, blurb };
   }
   if (m === "estresse") {
-    // De manhã o dia ainda tem poucas horas: usa o de ontem até hoje ter 3 horas medidas.
+    // De manhã o dia ainda tem poucas horas: usa o de ontem até hoje ter 2 horas paradas medidas.
     const ontem = a.stress == null && prev?.a?.stress != null;
     const v = a.stress ?? prev?.a?.stress ?? null;
-    const hrs = d.hrHours ?? 0;
+    const si = a.stressInfo ?? { hours: d.hrHours ?? 0, calm: 0, base: null };
     const headline = v == null ? "Ainda medindo" : v < 30 ? "Dia tranquilo" : v < 60 ? "Dia moderado" : "Dia puxado";
     const blurb = v == null
-      ? `O estresse usa a frequência cardíaca hora a hora entre 8h e 22h, fora do sono. Hoje: ${hrs} de 3 horas necessárias. Com a automação ligada, aparece ao longo do dia.`
-      : `${ontem ? "Valor de ontem; o de hoje aparece depois de 3 horas medidas. " : ""}Batimentos acima da sua base em horas paradas contam como estresse.`;
+      ? `O estresse compara seus batimentos nas horas paradas (entre 8h e 22h, fora do sono e dos treinos) com o seu normal. Hoje: ${si.hours} ${si.hours === 1 ? "hora medida" : "horas medidas"}, ${si.calm} parada${si.calm === 1 ? "" : "s"}; precisa de 2.`
+      : `${ontem ? "Valor de ontem; o de hoje aparece depois de 2 horas paradas medidas. " : ""}Mede quanto do dia seus batimentos ficaram acima do seu normal${si.base ? ` (${si.base} bpm parado)` : ""} sem você estar se mexendo.`;
     return { value: v ?? "–", pct: v, icon: MI.estresse, caps: ontem ? "Estresse ontem" : "Estresse", headline, blurb };
   }
   const st = a.radar.status;

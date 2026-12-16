@@ -5,13 +5,17 @@ export type Row = { metric: string; ts: Date; src: string; agg: number; v: numbe
 export type WRow = { start: Date; end: Date; name: string; src: string; duration_min: number | null; kcal: number | null; avg_hr: number | null; max_hr: number | null };
 export type Stage = { s: string; e: string; st: string };
 
+// Sobe quando o cálculo muda: dias gravados com versão menor são recalculados.
+export const DAILY_VERSION = 2;
+
 export type Daily = {
+  v?: number;
   day: string;
   sleep: null | { total: number; deep: number | null; rem: number | null; core: number | null; awake: number | null; eff: number | null; start: string | null; end: string | null; bed: string | null; wake: string | null; src: string; stages: Stage[] };
   rhr: number | null; rhrApple: number | null; hrv: number | null; sdnn: number | null; temp: number | null; wrist: number | null;
   spo2: number | null; spo2min: number | null; resp: number | null; steps: number | null; kcal: number | null; vo2: number | null;
   workouts: { name: string; start: string; min: number; kcal: number | null; avg: number | null; max: number | null }[];
-  load: number; hours: { h: number; hr: number; steps: number | null }[];
+  load: number; hours: { h: number; hr: number; n?: number; steps: number | null }[];
 };
 
 const isHalo = (s: string) => /halo/i.test(s);
@@ -124,22 +128,30 @@ export function buildDaily(day: string, rows: Row[], wrows: WRow[]): Daily | nul
   // Carga: minutos × intensidade (pela FC média) + um pouco pelos passos.
   const load = Math.round(keep.reduce((a, w) => a + (w.duration_min ?? 0) * (w.avg_hr ? Math.min(1, Math.max(0.3, (w.avg_hr - 60) / 120)) : 0.5), 0) + (steps ?? 0) / 1000);
 
-  // FC por hora fora do sono (para o estresse diurno).
-  const hrDay = by("heart_rate").filter((r) => !r.agg && localDay(r.ts) === day && (+r.ts < ws || +r.ts > we));
-  const stepHour: Record<number, number> = {};
-  for (const r of dayRows("step_count").filter((r) => !r.agg)) stepHour[Math.floor(localHour(r.ts))] = (stepHour[Math.floor(localHour(r.ts))] ?? 0) + (r.v ?? 0);
-  const hasStepHours = Object.keys(stepHour).length > 0;
+  // FC por hora fora do sono e fora dos treinos (para o estresse diurno).
+  // Passos por hora: a maior fonte (Watch, iPhone e anel contam a mesma caminhada).
+  const inWorkout = (t: number) => wd.some((w) => t >= +w.start - 5 * 60_000 && t <= +w.end + 10 * 60_000);
+  const hrDay = by("heart_rate").filter((r) => !r.agg && localDay(r.ts) === day && (+r.ts < ws || +r.ts > we) && !inWorkout(+r.ts));
+  const stepSrcHour: Record<string, Record<number, number>> = {};
+  for (const r of dayRows("step_count").filter((r) => !r.agg)) {
+    const h = Math.floor(localHour(r.ts));
+    const per = (stepSrcHour[r.src] ??= {});
+    per[h] = (per[h] ?? 0) + (r.v ?? 0);
+  }
+  const hasStepHours = Object.keys(stepSrcHour).length > 0;
+  const stepsAt = (h: number) => Math.max(0, ...Object.values(stepSrcHour).map((p) => p[h] ?? 0));
   const hb: Record<number, number[]> = {};
   for (const r of hrDay) {
     const h = Math.floor(localHour(r.ts));
     if (h < 8 || h > 22 || r.v == null) continue;
     (hb[h] ??= []).push(r.v);
   }
-  const hours = Object.keys(hb).map(Number).sort((a, b) => a - b).map((h) => ({ h, hr: Math.round(mean(hb[h])!), steps: hasStepHours ? Math.round(stepHour[h] ?? 0) : null }));
+  const hours = Object.keys(hb).map(Number).sort((a, b) => a - b).map((h) => ({ h, hr: Math.round(mean(hb[h])!), n: hb[h].length, steps: hasStepHours ? Math.round(stepsAt(h)) : null }));
 
   const any = sleep || rhr != null || hrv != null || temp != null || steps != null || spo2 != null || resp != null || workouts.length;
   if (!any) return null;
   return {
+    v: DAILY_VERSION,
     day, sleep: sleep && { ...sleep, total: r1(sleep.total, 2)!, deep: r1(sleep.deep, 2), rem: r1(sleep.rem, 2), core: r1(sleep.core, 2), awake: r1(sleep.awake, 2), eff: r1(sleep.eff, 3) },
     rhr: r1(rhr), rhrApple: r1(rhrApple), hrv: r1(hrv), sdnn: r1(sdnn), temp: r1(temp, 2), wrist: r1(wrist, 2), spo2: r1(spo2), spo2min: r1(spo2min), resp: r1(resp),
     steps: steps == null ? null : Math.round(steps), kcal: kcal == null ? null : Math.round(kcal), vo2: r1(vo2r?.v ?? null), workouts, load, hours,

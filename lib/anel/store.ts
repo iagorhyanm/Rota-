@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import { execute, pool, query, queryOne } from "../db";
 import { analyze, type Analysis } from "./analyze";
-import { buildDaily, type Daily, type Row, type WRow } from "./daily";
+import { buildDaily, DAILY_VERSION, type Daily, type Row, type WRow } from "./daily";
 import type { Sample, Workout } from "./parse";
 import { addDays, dayStart, fromSql, localDay, sqlTs, todayLocal } from "./time";
 
@@ -100,7 +100,19 @@ export async function series(userId: string, days = 400): Promise<Day[]> {
   const rows = await query<{ day: string | Date; json: string }>(
     `SELECT day, json FROM anel_daily_metrics WHERE user_id = ? AND day >= ? ORDER BY day`, [userId, addDays(todayLocal(), -days)],
   );
-  const ser: Daily[] = rows.map((r) => JSON.parse(r.json));
+  let ser: Daily[] = rows.map((r) => JSON.parse(r.json));
+  // Cálculo mudou desde que esses dias foram gravados: recalcula uma vez e relê.
+  const old = ser.filter((d) => (d.v ?? 1) < DAILY_VERSION);
+  if (old.length) {
+    await recompute(userId, old[0].day, old[old.length - 1].day);
+    const again = await query<{ json: string }>(`SELECT json FROM anel_daily_metrics WHERE user_id = ? AND day >= ? ORDER BY day`, [userId, addDays(todayLocal(), -days)]);
+    ser = again.map((r) => JSON.parse(r.json));
+    // Dia que não se refez (sem amostras): marca a versão para não recalcular a cada abertura.
+    for (const d of ser.filter((x) => (x.v ?? 1) < DAILY_VERSION)) {
+      d.v = DAILY_VERSION;
+      await execute(`UPDATE anel_daily_metrics SET json = ? WHERE user_id = ? AND day = ?`, [JSON.stringify(d), userId, d.day]);
+    }
+  }
   const an = analyze(ser);
   return ser.map((d) => ({ ...d, a: an.get(d.day)! }));
 }

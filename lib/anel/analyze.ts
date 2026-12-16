@@ -9,6 +9,7 @@ export type Analysis = {
   base: Partial<Record<Key, Base>>; z: Partial<Record<Key, number>>; delta: Partial<Record<Key, number>>;
   radar: { status: "normal" | "atencao" | "alerta"; score: number; signals: Signal[] };
   readiness: number | null; sleepScore: number | null; activity: number | null; stress: number | null;
+  stressInfo?: { hours: number; calm: number; base: number | null };
   parts: { k: string; label: string; score: number; note: string }[];
   similar: { day: string; dist: number; resumo: string }[];
 };
@@ -118,16 +119,23 @@ export function analyze(series: Daily[]): Map<string, Analysis> {
     else if (readiness != null && status === "atencao") readiness = Math.min(readiness, 72);
 
     const activity = d.steps == null && !d.kcal ? null : Math.round(cl(((d.steps ?? 0) / 9000) * 70 + ((d.kcal ?? 0) / 500) * 30));
-    // Estresse: FC acima da base em horas paradas (poucos passos).
+    // Estresse: FC em horas paradas (poucos passos, fora de treino) acima do SEU normal acordado e parado.
+    // Normal = mediana dessas horas nos 14 dias anteriores; sem histórico, FC de repouso + 14.
+    // Hora parada = menos de 1000 passos na fonte que mais contou. Precisa de 2 horas assim.
     let stress: number | null = null;
-    const rb = base.rhr?.med ?? d.rhr;
-    const calm = d.hours.filter((h) => h.steps == null || h.steps < 300);
-    if (rb && calm.length >= 3) {
-      const ex = calm.map((h) => Math.max(0, h.hr - rb - 12));
-      stress = Math.round(cl((ex.reduce((a, b) => a + b, 0) / ex.length) * 5));
+    const isCalm = (h: { steps: number | null }) => h.steps == null || h.steps < 1000;
+    const calm = d.hours.filter(isCalm);
+    const histCalm = series.slice(Math.max(0, i - 14), i).flatMap((x) => x.hours.filter(isCalm).map((h) => h.hr));
+    const rhrRef = base.rhr?.med ?? d.rhr;
+    const rb = histCalm.length >= 12 ? median(histCalm) : rhrRef != null ? rhrRef + 14 : null;
+    if (rb && calm.length >= 2) {
+      // Cada hora conta de 0 (no seu normal) a 1 (15 bpm ou mais acima); a nota é a parte do dia tensa.
+      const w = calm.map((h) => Math.min(1, Math.max(0, h.hr - rb - 3) / 12));
+      stress = Math.round(cl((w.reduce((a, b) => a + b, 0) / w.length) * 150));
     }
+    const stressInfo = { hours: d.hours.length, calm: calm.length, base: rb ? Math.round(rb) : null };
 
-    out.set(d.day, { learning, nBase, base, z, delta, radar: { status, score: Math.round(score * 10) / 10, signals: sig }, readiness, sleepScore: ss, activity, stress, parts, similar: [] });
+    out.set(d.day, { learning, nBase, base, z, delta, radar: { status, score: Math.round(score * 10) / 10, signals: sig }, readiness, sleepScore: ss, activity, stress, stressInfo, parts, similar: [] });
   }
 
   // ---- memória de padrões: dias passados com desvios parecidos
